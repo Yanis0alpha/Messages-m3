@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -39,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.ui.theme.LocalReduceMotion
@@ -73,7 +76,7 @@ internal fun ExpressivePinField(
         )
     }
     val markerOffsetSpec = remember(reduceMotion) {
-        motionSpring<Int>(
+        motionSpring<IntOffset>(
             reduceMotion = reduceMotion,
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -186,47 +189,15 @@ internal fun ExpressivePinField(
                                     val markerShape = markerShapes[
                                         index % markerShapes.size
                                     ].toShape()
-                                    Box(
-                                        modifier = Modifier.size(14.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Surface(
-                                            modifier = Modifier.matchParentSize(),
-                                            shape = markerShape,
-                                            color = Color.Transparent,
-                                            border = BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            )
-                                        ) {}
-                                        AnimatedVisibility(
-                                            visible = index < enteredCount,
-                                            enter = fadeIn(markerFadeSpec) +
-                                                scaleIn(
-                                                    initialScale = 0.18f,
-                                                    animationSpec = markerScaleSpec
-                                                ) +
-                                                slideInVertically(
-                                                    initialOffsetY = { height -> height / 2 },
-                                                    animationSpec = markerOffsetSpec
-                                                ),
-                                            exit = fadeOut(markerExitSpec) +
-                                                scaleOut(
-                                                    targetScale = 0.35f,
-                                                    animationSpec = markerExitSpec
-                                                ) +
-                                                slideOutVertically(
-                                                    targetOffsetY = { height -> -height / 3 },
-                                                    animationSpec = markerOffsetSpec
-                                                )
-                                        ) {
-                                            Surface(
-                                                modifier = Modifier.matchParentSize(),
-                                                shape = markerShape,
-                                                color = markerColors[index % markerColors.size]
-                                            ) {}
-                                        }
-                                    }
+                                    ExpressivePinMarker(
+                                        visible = index < enteredCount,
+                                        shape = markerShape,
+                                        color = markerColors[index % markerColors.size],
+                                        scaleSpec = markerScaleSpec,
+                                        offsetSpec = markerOffsetSpec,
+                                        fadeSpec = markerFadeSpec,
+                                        exitSpec = markerExitSpec
+                                    )
                                 }
                             }
                         }
@@ -235,4 +206,58 @@ internal fun ExpressivePinField(
             }
         }
     )
+}
+
+/** Kept outside the marker Row so the non-Row AnimatedVisibility overload is unambiguous. */
+@Composable
+private fun ExpressivePinMarker(
+    visible: Boolean,
+    shape: Shape,
+    color: Color,
+    scaleSpec: FiniteAnimationSpec<Float>,
+    offsetSpec: FiniteAnimationSpec<IntOffset>,
+    fadeSpec: FiniteAnimationSpec<Float>,
+    exitSpec: FiniteAnimationSpec<Float>
+) {
+    Box(
+        modifier = Modifier.size(14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier.matchParentSize(),
+            shape = shape,
+            color = Color.Transparent,
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant
+            )
+        ) {}
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(fadeSpec) +
+                scaleIn(
+                    initialScale = 0.18f,
+                    animationSpec = scaleSpec
+                ) +
+                slideInVertically(
+                    initialOffsetY = { height -> height / 2 },
+                    animationSpec = offsetSpec
+                ),
+            exit = fadeOut(exitSpec) +
+                scaleOut(
+                    targetScale = 0.35f,
+                    animationSpec = exitSpec
+                ) +
+                slideOutVertically(
+                    targetOffsetY = { height -> -height / 3 },
+                    animationSpec = offsetSpec
+                )
+        ) {
+            Surface(
+                modifier = Modifier.matchParentSize(),
+                shape = shape,
+                color = color
+            ) {}
+        }
+    }
 }
