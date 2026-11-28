@@ -894,15 +894,20 @@ fun SettingsScreen(
     }
 
     fun dismissPinFlow() {
-        pinMode = null
+        // Clear the marker preview before the sheet leaves composition so no filled PIN shapes
+        // survive its closing animation or reappear when the flow is opened again.
+        pinInput = ""
+        pinConfirm = ""
+        pinError = null
         pendingImportUri = null
+        pinMode = null
     }
 
     fun submitPin(mode: PinDialogMode) {
         val pin = pinInput.trim()
         when {
             mode == PinDialogMode.SET && pin.isEmpty() -> {
-                pinMode = null
+                dismissPinFlow()
                 showRawBackupWarning = true
             }
             pin.length < 4 -> pinError = context.getString(R.string.settings_pin_error_too_short)
@@ -910,7 +915,7 @@ fun SettingsScreen(
                 pinError = context.getString(R.string.settings_pin_error_mismatch)
             else -> {
                 if (mode == PinDialogMode.SET) {
-                    pinMode = null
+                    dismissPinFlow()
                     backingUp = true
                     vm.backupDatabase(pin) {
                         backingUp = false
@@ -919,8 +924,7 @@ fun SettingsScreen(
                 } else {
                     val uri = pendingImportUri
                     if (uri != null) {
-                        pinMode = null
-                        pendingImportUri = null
+                        dismissPinFlow()
                         vm.importDatabase(uri, pin, pendingImportMode, showImportResult)
                     }
                 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -190,7 +191,7 @@ internal fun ExpressivePinField(
                                         index % markerShapes.size
                                     ].toShape()
                                     ExpressivePinMarker(
-                                        visible = index < enteredCount,
+                                        filled = index < enteredCount,
                                         shape = markerShape,
                                         color = markerColors[index % markerColors.size],
                                         scaleSpec = markerScaleSpec,
@@ -211,7 +212,7 @@ internal fun ExpressivePinField(
 /** Kept outside the marker Row so the non-Row AnimatedVisibility overload is unambiguous. */
 @Composable
 private fun ExpressivePinMarker(
-    visible: Boolean,
+    filled: Boolean,
     shape: Shape,
     color: Color,
     scaleSpec: FiniteAnimationSpec<Float>,
@@ -223,17 +224,22 @@ private fun ExpressivePinMarker(
         modifier = Modifier.size(14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            modifier = Modifier.matchParentSize(),
-            shape = shape,
-            color = Color.Transparent,
-            border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant
-            )
-        ) {}
+        // The outline is only an empty-slot preview. Removing it as soon as a digit exists avoids
+        // a hollow rim showing through the animated Material shape.
+        if (!filled) {
+            Surface(
+                modifier = Modifier.matchParentSize(),
+                shape = shape,
+                color = Color.Transparent,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {}
+        }
         AnimatedVisibility(
-            visible = visible,
+            visible = filled,
+            modifier = Modifier.matchParentSize(),
             enter = fadeIn(fadeSpec) +
                 scaleIn(
                     initialScale = 0.18f,
@@ -253,8 +259,10 @@ private fun ExpressivePinMarker(
                     animationSpec = offsetSpec
                 )
         ) {
+            // AnimatedVisibility must own the 14 dp bounds. A matchParentSize child alone does not
+            // contribute measurement and produced a tiny, apparently unfilled marker.
             Surface(
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.fillMaxSize(),
                 shape = shape,
                 color = color
             ) {}
