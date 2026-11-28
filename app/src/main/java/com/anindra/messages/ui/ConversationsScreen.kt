@@ -1913,6 +1913,7 @@ private data class ConversationSheetAction(
     val onClick: () -> Unit
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SheetActionRow(
     icon: ImageVector,
@@ -1924,22 +1925,50 @@ internal fun SheetActionRow(
     LaunchedEffect(label, position) {
         android.util.Log.d("SegmentedList", "kind=action position=$position")
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(segmentedListShape(position))
-            .background(
-                MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                    alpha = LocalTranslucentSurfaceAlpha.current
-                )
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp)
+    val destructive = tint == MaterialTheme.colorScheme.error
+    val iconContainer = if (destructive) {
+        MaterialTheme.colorScheme.errorContainer
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
+    val iconContent = if (destructive) {
+        MaterialTheme.colorScheme.onErrorContainer
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    // The sheet itself owns the live blur. These translucent segmented cards reproduce the
+    // expressive Settings list without stacking a second expensive backdrop pass on every row.
+    TranslucentBackdropSurface(
+        shape = segmentedListShape(position),
+        tint = settingsCardTint(),
+        modifier = Modifier.fillMaxWidth(),
+        blurEnabled = false,
+        tintAlpha = LocalSettingsCardAlpha.current
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(20.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = tint)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(MaterialShapes.Cookie6Sided.toShape())
+                    .background(iconContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    tint = iconContent,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = tint)
+        }
     }
 }
 

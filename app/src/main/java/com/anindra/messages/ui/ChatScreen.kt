@@ -126,6 +126,7 @@ import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -179,7 +180,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -189,7 +189,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -2400,7 +2399,6 @@ fun ChatScreen(
                 onDismiss = { menuOpen = false }
             ) {
                 ChatConversationOverflowMenu(
-                    expanded = menuOpen,
                     sims = sims,
                     currentSimId = currentSimId,
                     numberIsBlocked = numberIsBlocked,
@@ -2432,7 +2430,6 @@ fun ChatScreen(
                 onDismiss = { selectionMenuOpen = false }
             ) {
                 MessageSelectionOverflowMenu(
-                    expanded = selectionMenuOpen,
                     count = selectedMessageIds.size,
                     allLocked = messages.filter { it.id in selectedMessageIds }.all { it.locked },
                     onSelectAll = { selectAllMessages() },
@@ -2935,7 +2932,6 @@ internal fun MessageSelectionToolbar(
 
 @Composable
 private fun MessageSelectionOverflowMenu(
-    expanded: Boolean,
     count: Int,
     allLocked: Boolean,
     onSelectAll: () -> Unit,
@@ -2948,10 +2944,7 @@ private fun MessageSelectionOverflowMenu(
     onLockUnlock: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var itemOrder = 0
-    ChatFabMenuItem(
-        order = itemOrder++,
-        expanded = expanded,
+    ChatClassicMenuItem(
         text = stringResource(R.string.chat_select_all),
         icon = {
             Icon(Icons.Rounded.SelectAll, contentDescription = null, modifier = Modifier.size(24.dp))
@@ -2959,9 +2952,7 @@ private fun MessageSelectionOverflowMenu(
         onClick = { onDismiss(); onSelectAll() }
     )
     if (onSelectText != null) {
-        ChatFabMenuItem(
-            order = itemOrder++,
-            expanded = expanded,
+        ChatClassicMenuItem(
             text = stringResource(R.string.chat_select_text),
             icon = {
                 Icon(
@@ -2974,9 +2965,7 @@ private fun MessageSelectionOverflowMenu(
         )
     }
     if (saveTarget != null) {
-        ChatFabMenuItem(
-            order = itemOrder++,
-            expanded = expanded,
+        ChatClassicMenuItem(
             text = stringResource(SelectionToolbar.saveLabelRes(saveTarget, saveCount)),
             icon = {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(24.dp))
@@ -2985,27 +2974,21 @@ private fun MessageSelectionOverflowMenu(
         )
     }
     if (SelectionToolbar.showSingleMessageActions(count)) {
-        ChatFabMenuItem(
-            order = itemOrder++,
-            expanded = expanded,
+        ChatClassicMenuItem(
             text = stringResource(R.string.chat_share),
             icon = {
                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(24.dp))
             },
             onClick = { onDismiss(); onShare() }
         )
-        ChatFabMenuItem(
-            order = itemOrder++,
-            expanded = expanded,
+        ChatClassicMenuItem(
             text = stringResource(R.string.chat_view_details),
             icon = {
                 Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(24.dp))
             },
             onClick = { onDismiss(); onViewDetails() }
         )
-        ChatFabMenuItem(
-            order = itemOrder++,
-            expanded = expanded,
+        ChatClassicMenuItem(
             text = stringResource(SelectionToolbar.lockLabelRes(allLocked)),
             icon = {
                 Icon(
@@ -3109,100 +3092,27 @@ internal fun ChatSearchBar(
 }
 
 @Composable
-private fun ChatFabMenuItem(
-    order: Int,
-    expanded: Boolean,
+private fun ChatClassicMenuItem(
     text: String,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val reduceMotion = LocalReduceMotion.current
-    val surfaceAlpha = LocalTranslucentSurfaceAlpha.current
-    var visible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(expanded, order, reduceMotion) {
-        if (!expanded) {
-            visible = false
-            return@LaunchedEffect
-        }
-        if (!reduceMotion) delay(order * 45L)
-        visible = true
-    }
-
-    val revealProgress by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = motionSpring(reduceMotion),
-        label = "chatFabMenuItemReveal$order"
-    )
-    val alphaProgress by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = motionTween(reduceMotion, Motion.DURATION_SHORT4),
-        label = "chatFabMenuItemAlpha$order"
-    )
-
-    // Keep every item's final bounds reserved from the first popup frame. The
-    // old width-changing Layout made the DropdownMenu recompute its own width
-    // for every staggered item, so the complete menu wandered left then right.
-    Surface(
-        onClick = onClick,
-        enabled = visible,
-        modifier = Modifier
-            .drawWithContent {
-                val revealLeft = size.width * (
-                    1f - revealProgress.coerceIn(0f, 1f)
-                )
-                clipRect(
-                    left = revealLeft,
-                    top = 0f,
-                    right = size.width,
-                    bottom = size.height
-                ) {
-                    this@drawWithContent.drawContent()
-                }
-            }
-            .graphicsLayer { alpha = alphaProgress },
-        shape = CircleShape,
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .dynamicBackdropEffect(
-                    25.dp,
-                    DynamicBackdropLayer.SHEET_FLOATING_CONTENT,
-                    followMotion = true,
-                    shape = CircleShape
-                )
-        ) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(
-                        MaterialTheme.colorScheme.primaryContainer.copy(
-                            alpha = surfaceAlpha
-                        )
-                    )
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Row(
-                modifier = Modifier
-                    .height(56.dp)
-                    .padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                icon()
-                Text(
-                    text,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                trailing?.invoke()
-            }
-        }
-    }
+        },
+        onClick = onClick,
+        leadingIcon = icon,
+        trailingIcon = trailing,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp)
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -3455,24 +3365,40 @@ private fun ChatInWindowMenuOverlay(
                     onClick = onDismiss
                 )
         )
-        Column(
+        Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = menuEnd)
                 .offset(y = menuTop)
-                .heightIn(max = maximumMenuHeight)
-                .verticalScroll(menuScrollState),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            content()
+            val menuShape = RoundedCornerShape(20.dp)
+            // Keep the familiar single Material menu card while rendering it in-window. One live
+            // backdrop pass now covers the whole card instead of one pass per floating pill.
+            TranslucentBackdropSurface(
+                shape = menuShape,
+                tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier
+                    .widthIn(min = 220.dp, max = 280.dp)
+                    .heightIn(max = maximumMenuHeight),
+                blurRadius = 25.dp,
+                backdropLayer = DynamicBackdropLayer.SHEET_FLOATING_CONTENT,
+                followMotion = true
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(menuScrollState)
+                        .padding(vertical = 8.dp)
+                ) {
+                    content()
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun ChatConversationOverflowMenu(
-    expanded: Boolean,
     sims: List<SimCard>,
     currentSimId: Int,
     numberIsBlocked: Boolean,
@@ -3488,28 +3414,21 @@ private fun ChatConversationOverflowMenu(
     onSearch: () -> Unit
 ) {
     val context = LocalContext.current
-    var itemOrder = 0
-    ChatFabMenuItem(
-        order = itemOrder++,
-        expanded = expanded,
+    ChatClassicMenuItem(
         text = stringResource(R.string.chat_search),
         icon = {
             Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
         },
         onClick = { onDismiss(); onSearch() }
     )
-    ChatFabMenuItem(
-        order = itemOrder++,
-        expanded = expanded,
+    ChatClassicMenuItem(
         text = stringResource(R.string.chat_add_people),
         icon = {
             Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(24.dp))
         },
         onClick = { onDismiss(); onAddPeople() }
     )
-    ChatFabMenuItem(
-        order = itemOrder++,
-        expanded = expanded,
+    ChatClassicMenuItem(
         text = stringResource(R.string.chat_details),
         icon = {
             Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(24.dp))
@@ -3519,9 +3438,7 @@ private fun ChatConversationOverflowMenu(
     if (SimSwitcher.shouldShowSwitch(sims.size)) {
         sims.sortedBy { it.slotIndex }.forEach { sub ->
             val simLabel = simOptionLabel(context, sub)
-            ChatFabMenuItem(
-                order = itemOrder++,
-                expanded = expanded,
+            ChatClassicMenuItem(
                 text = simLabel,
                 icon = {
                     Icon(
@@ -3546,18 +3463,14 @@ private fun ChatConversationOverflowMenu(
             )
         }
     }
-    ChatFabMenuItem(
-        order = itemOrder++,
-        expanded = expanded,
+    ChatClassicMenuItem(
         text = stringResource(R.string.chat_archive),
         icon = {
             Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(24.dp))
         },
         onClick = { onDismiss(); onArchive() }
     )
-    ChatFabMenuItem(
-        order = itemOrder++,
-        expanded = expanded,
+    ChatClassicMenuItem(
         text = stringResource(R.string.chat_delete),
         icon = {
             Icon(
@@ -3569,9 +3482,7 @@ private fun ChatConversationOverflowMenu(
         onClick = { onDismiss(); onDelete() }
     )
     if (blockingEnabled) {
-        ChatFabMenuItem(
-            order = itemOrder++,
-            expanded = expanded,
+        ChatClassicMenuItem(
             text = stringResource(
                 if (numberIsBlocked) R.string.chat_unblock_number else R.string.chat_block_number
             ),
