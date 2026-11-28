@@ -526,16 +526,16 @@ internal fun SettingsScaffold(
     content: @Composable () -> Unit
 ) {
     val scrollState = rememberScrollState()
-    DynamicBackdropMotionTracker { scrollState.value }
     ExpressiveSettingsScaffold(
         title = title,
         onBack = onBack
     ) { padding ->
+        DynamicBackdropMotionTracker { scrollState.value }
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .padding(padding)
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING)
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))

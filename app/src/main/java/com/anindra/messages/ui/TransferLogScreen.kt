@@ -62,9 +62,6 @@ fun TransferLogScreen(
     BackHandler(onBack = onBack)
 
     val listState = rememberLazyListState()
-    DynamicBackdropMotionTracker {
-        listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-    }
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.transfer_log_title),
         onBack = onBack,
@@ -80,20 +77,24 @@ fun TransferLogScreen(
             }
         }
     ) { padding ->
+        DynamicBackdropMotionTracker {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+
         if (entries.isEmpty()) {
             TransferLogEmpty(
                 Modifier
-                    .padding(padding)
                     .fillMaxSize()
+                    .padding(padding)
             )
             return@ExpressiveSettingsScaffold
         }
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING),
+            contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(SettingsLayout.ROW_GAP)
         ) {
             item { Spacer(Modifier.height(SettingsLayout.TOP_GAP)) }

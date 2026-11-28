@@ -88,9 +88,6 @@ fun ScheduledMessagesScreen(
     BackHandler(enabled = !searching, onBack = onBack)
 
     val listState = rememberLazyListState()
-    DynamicBackdropMotionTracker {
-        listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-    }
     val closeSearch = {
         searching = false
         query = ""
@@ -132,42 +129,39 @@ fun ScheduledMessagesScreen(
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-        ) {
-            if (visible.isEmpty()) {
-                ExpressiveSettingsEmptyState(
-                    icon = if (scheduled.isEmpty()) Icons.Rounded.Schedule else Icons.Outlined.Search,
-                    title = stringResource(
-                        if (scheduled.isEmpty()) R.string.settings_scheduled_none
-                        else R.string.settings_scheduled_no_match
-                    ),
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = SettingsLayout.ROW_CONTENT_PADDING,
-                        vertical = 4.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(visible, key = { it.id }) { sm ->
-                        Column(Modifier.animateItem()) {
-                        ScheduledRow(
-                            address = sm.address,
-                            label = labelFor(sm),
-                            body = sm.body,
-                            timestamp = sm.timestamp,
-                            onOpenChat = { onOpenChat(sm.conversationId) },
-                            onReschedule = { editing = sm },
-                            onCancel = { vm.cancelScheduledMessage(sm.id) }
-                        )
-                        }
+        DynamicBackdropMotionTracker {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+
+        if (visible.isEmpty()) {
+            ExpressiveSettingsEmptyState(
+                icon = if (scheduled.isEmpty()) Icons.Rounded.Schedule else Icons.Outlined.Search,
+                title = stringResource(
+                    if (scheduled.isEmpty()) R.string.settings_scheduled_none
+                    else R.string.settings_scheduled_no_match
+                ),
+                modifier = Modifier.fillMaxSize().padding(padding)
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = SettingsLayout.ROW_CONTENT_PADDING),
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(visible, key = { it.id }) { sm ->
+                    Column(Modifier.animateItem()) {
+                    ScheduledRow(
+                        address = sm.address,
+                        label = labelFor(sm),
+                        body = sm.body,
+                        timestamp = sm.timestamp,
+                        onOpenChat = { onOpenChat(sm.conversationId) },
+                        onReschedule = { editing = sm },
+                        onCancel = { vm.cancelScheduledMessage(sm.id) }
+                    )
                     }
                 }
             }

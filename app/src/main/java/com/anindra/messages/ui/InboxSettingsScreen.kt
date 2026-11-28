@@ -109,16 +109,16 @@ fun InboxSettingsScreen(
         return
     }
 
-    DynamicBackdropMotionTracker { scrollState.value }
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.settings_inbox_title),
         onBack = onBack
     ) { padding ->
+        DynamicBackdropMotionTracker { scrollState.value }
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .padding(padding)
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING)
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))
@@ -339,7 +339,6 @@ internal fun InboxCategoryRulesScreen(
     var adding by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    DynamicBackdropMotionTracker { scrollState.value }
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.settings_inbox_rules_title),
         onBack = onBack,
@@ -351,11 +350,12 @@ internal fun InboxCategoryRulesScreen(
             )
         }
     ) { padding ->
+        DynamicBackdropMotionTracker { scrollState.value }
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .padding(padding)
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING)
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))

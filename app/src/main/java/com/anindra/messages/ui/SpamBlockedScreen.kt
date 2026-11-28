@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,13 +89,6 @@ fun SpamBlockedScreen(
     ClampToItemCount(conversationListState, tab == 0, blockedConversations.size)
     ClampToItemCount(messageListState, tab == 1, blockedMessages.size)
 
-    DynamicBackdropMotionTracker {
-        if (tab == 0) {
-            conversationListState.firstVisibleItemIndex to conversationListState.firstVisibleItemScrollOffset
-        } else {
-            messageListState.firstVisibleItemIndex to messageListState.firstVisibleItemScrollOffset
-        }
-    }
 
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.conversations_spam_blocked),
@@ -126,66 +120,82 @@ fun SpamBlockedScreen(
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-        ) {
+        DynamicBackdropMotionTracker {
+            if (tab == 0) {
+                conversationListState.firstVisibleItemIndex to conversationListState.firstVisibleItemScrollOffset
+            } else {
+                messageListState.firstVisibleItemIndex to messageListState.firstVisibleItemScrollOffset
+            }
+        }
+
+        val tabRow: @Composable () -> Unit = {
             ExpressiveTabs(
                 tabs = listOf(
-                    ExpressiveTab(
-                        R.string.spam_tab_conversations,
-                        Icons.Rounded.Block
-                    ),
-                    ExpressiveTab(
-                        R.string.spam_tab_messages,
-                        Icons.Rounded.ChatBubble
-                    )
+                    ExpressiveTab(R.string.spam_tab_conversations, Icons.Rounded.Block),
+                    ExpressiveTab(R.string.spam_tab_messages, Icons.Rounded.ChatBubble)
                 ),
                 selected = tab,
                 onSelect = { tab = it }
             )
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (tab == 0) {
-                    ConversationsTab(
-                        blocked = blockedConversations,
-                        listState = conversationListState,
-                        onOpenConversation = onOpenConversation,
-                        onUnblock = { convo ->
-                            vm.unblockNumber(convo.address)
-                            Toast.makeText(context, context.getString(R.string.chat_number_unblocked), Toast.LENGTH_SHORT).show()
-                        },
-                        onDelete = { convo ->
-                            vm.deleteBlockedConversation(convo.id, convo.address)
-                            Toast.makeText(context, context.getString(R.string.spam_conversation_deleted), Toast.LENGTH_SHORT).show()
-                        }
+        }
+        val activeItemsEmpty = if (tab == 0) {
+            blockedConversations.isEmpty()
+        } else {
+            blockedMessages.isEmpty()
+        }
+        if (activeItemsEmpty) {
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                tabRow()
+                EmptyFolder(
+                    icon = if (tab == 0) Icons.Rounded.Block else Icons.Rounded.ChatBubble,
+                    text = stringResource(
+                        if (tab == 0) R.string.conversations_spam_blocked_empty
+                        else R.string.spam_blocked_messages_empty
                     )
-                } else {
-                    MessagesTab(
-                        messages = blockedMessages,
-                        listState = messageListState,
-                        restorable = { msg ->
-                            SpamRestore.canReturnToChat(msg.body, blockedKeywords)
-                        },
-                        onDelete = { msg ->
-                            vm.deleteBlockedMessage(msg.id)
-                            scope.launch {
-                                val result = snackbarHostState.showSnackbar(
-                                    message = context.getString(R.string.spam_message_deleted),
-                                    actionLabel = context.getString(R.string.action_undo),
-                                    duration = SnackbarDuration.Long
-                                )
-                                if (result == SnackbarResult.ActionPerformed) {
-                                    vm.restoreBlockedMessage(
-                                        msg.conversationId, msg.body, msg.timestamp, msg.blockedReason
-                                    )
-                                }
-                            }
-                        },
-                        onRestore = { msg -> vm.returnBlockedMessageToChat(msg.id) }
-                    )
-                }
+                )
             }
+        } else if (tab == 0) {
+            ConversationsTab(
+                blocked = blockedConversations,
+                listState = conversationListState,
+                contentPadding = padding,
+                header = tabRow,
+                onOpenConversation = onOpenConversation,
+                onUnblock = { convo ->
+                    vm.unblockNumber(convo.address)
+                    Toast.makeText(context, context.getString(R.string.chat_number_unblocked), Toast.LENGTH_SHORT).show()
+                },
+                onDelete = { convo ->
+                    vm.deleteBlockedConversation(convo.id, convo.address)
+                    Toast.makeText(context, context.getString(R.string.spam_conversation_deleted), Toast.LENGTH_SHORT).show()
+                }
+            )
+        } else {
+            MessagesTab(
+                messages = blockedMessages,
+                listState = messageListState,
+                contentPadding = padding,
+                header = tabRow,
+                restorable = { msg ->
+                    SpamRestore.canReturnToChat(msg.body, blockedKeywords)
+                },
+                onDelete = { msg ->
+                    vm.deleteBlockedMessage(msg.id)
+                    scope.launch {
+                        val result = snackbarHostState.showSnackbar(
+                            message = context.getString(R.string.spam_message_deleted),
+                            actionLabel = context.getString(R.string.action_undo),
+                            duration = SnackbarDuration.Long
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            vm.restoreBlockedMessage(
+                                msg.conversationId, msg.body, msg.timestamp, msg.blockedReason
+                            )
+                        }
+                    }
+                },
+                onRestore = { msg -> vm.returnBlockedMessageToChat(msg.id) }
+            )
         }
     }
 
@@ -234,7 +244,9 @@ internal fun ConversationsTab(
     listState: LazyListState,
     onOpenConversation: (Long) -> Unit,
     onUnblock: (Conversation) -> Unit,
-    onDelete: (Conversation) -> Unit
+    onDelete: (Conversation) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    header: @Composable () -> Unit = {}
 ) {
     if (blocked.isEmpty()) {
         EmptyFolder(Icons.Rounded.Block, stringResource(R.string.conversations_spam_blocked_empty))
@@ -242,7 +254,12 @@ internal fun ConversationsTab(
     }
     val context = LocalContext.current
     val now = LocalNowTick.current
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding
+    ) {
+        item { header() }
         items(blocked, key = { it.id }) { convo ->
             val sender = if (convo.name == convo.address) BidiText.ltr(convo.display) else convo.name
             val blockedLabel = stringResource(R.string.access_blocked)
@@ -316,7 +333,9 @@ internal fun MessagesTab(
     listState: LazyListState,
     restorable: (BlockedMessage) -> Boolean,
     onDelete: (BlockedMessage) -> Unit,
-    onRestore: (BlockedMessage) -> Unit
+    onRestore: (BlockedMessage) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    header: @Composable () -> Unit = {}
 ) {
     if (messages.isEmpty()) {
         EmptyFolder(Icons.Rounded.ChatBubble, stringResource(R.string.spam_blocked_messages_empty))
@@ -324,7 +343,12 @@ internal fun MessagesTab(
     }
     val context = LocalContext.current
     val now = LocalNowTick.current
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding
+    ) {
+        item { header() }
         items(messages, key = { it.id }) { msg ->
             val sender = if (msg.name == msg.address) BidiText.ltr(formatPhoneNumber(msg.address)) else msg.name
             ExpressiveSettingsCard(

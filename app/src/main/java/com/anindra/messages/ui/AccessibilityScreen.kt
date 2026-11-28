@@ -41,16 +41,16 @@ fun AccessibilityScreen(
 
     var fontDialog by remember { mutableStateOf(false) }
 
-    DynamicBackdropMotionTracker { scrollState.value }
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.accessibility_title),
         onBack = onBack
     ) { padding ->
+        DynamicBackdropMotionTracker { scrollState.value }
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
-.verticalScroll(scrollState)
+                .verticalScroll(scrollState)
+                .padding(padding)
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING)
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))

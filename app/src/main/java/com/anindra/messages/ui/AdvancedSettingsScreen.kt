@@ -74,16 +74,16 @@ onOpenAccessibility: () -> Unit = {},
     var keywordsDialog by remember { mutableStateOf(false) }
     var diagReport by remember { mutableStateOf<String?>(null) }
 
-    DynamicBackdropMotionTracker { scrollState.value }
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.settings_advanced_title),
         onBack = onBack
     ) { padding ->
+        DynamicBackdropMotionTracker { scrollState.value }
         Column(
             Modifier
-                .padding(padding)
                 .fillMaxSize()
-.verticalScroll(scrollState)
+                .verticalScroll(scrollState)
+                .padding(padding)
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING)
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))

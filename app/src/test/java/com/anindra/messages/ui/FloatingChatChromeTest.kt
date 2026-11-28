@@ -80,6 +80,8 @@ class FloatingChatChromeTest {
         assertTrue(toolbar.contains("Arrangement.spacedBy(4.dp)"))
         assertTrue(toolbar.contains("var itemOrder = 0"))
         assertTrue(toolbar.split("order = itemOrder++").size - 1 >= 6)
+        assertTrue(toolbar.contains("focusManager.clearFocus(force = true)"))
+        assertTrue(toolbar.contains("awaitChatMenuPlacement("))
         assertTrue(toolbar.contains("Icons.Rounded.SelectAll"))
         assertTrue(toolbar.contains("Icons.Rounded.TextFields"))
         assertTrue(toolbar.contains("Icons.Rounded.Download"))
@@ -106,7 +108,9 @@ class FloatingChatChromeTest {
         assertTrue(toolbar.contains("SplitButtonDefaults.TonalLeadingButton("))
         assertTrue(toolbar.contains("SplitButtonDefaults.TonalTrailingButton("))
         assertTrue(toolbar.contains("checked = menuOpen"))
-        assertTrue(toolbar.contains("onCheckedChange = { onMenuToggle() }"))
+        assertTrue(toolbar.contains("focusManager.clearFocus(force = true)"))
+        assertTrue(toolbar.contains("awaitChatMenuPlacement("))
+        assertTrue(toolbar.contains("onMenuToggle()"))
         assertTrue(toolbar.contains("SplitButtonDefaults.LeadingIconSize"))
         assertTrue(toolbar.contains("SplitButtonDefaults.TrailingIconSize"))
         assertTrue(toolbar.contains("expanded = menuOpen"))
@@ -145,6 +149,10 @@ class FloatingChatChromeTest {
         assertTrue(fabMenuItem.contains("Arrangement.spacedBy(8.dp)"))
         assertFalse(fabMenuItem.contains("Modifier.blur("))
         assertTrue(chat.contains("onMenuToggle = { menuOpen = !menuOpen }"))
+        assertTrue(chat.contains("private suspend fun awaitChatMenuPlacement("))
+        assertTrue(chat.contains("snapshotFlow { imeInsets.getBottom(density) }"))
+        assertTrue(chat.contains("withFrameNanos { }"))
+        assertTrue(chat.contains("onLongPress = {\n                                // Selection replaces"))
         assertTrue(toolbar.contains("\"split left=\$left top=\$top right=\$right bottom=\$bottom\""))
         assertTrue(versions.contains("material3 = \"1.5.0\""))
         assertTrue(
@@ -219,15 +227,9 @@ class FloatingChatChromeTest {
         val bottomBar = screen.substringAfter("bottomBar = {")
             .substringBefore(") { padding ->")
 
-        assertTrue(
-            screen.contains(
-                ") { padding ->\n" +
-                    "        Box(\n" +
-                    "            Modifier\n" +
-                    "                .fillMaxSize()\n" +
-                    "                .dynamicBackdropSource("
-            )
-        )
+        assertTrue(screen.contains("Scaffold(\n        modifier = Modifier"))
+        assertTrue(screen.contains("DynamicBackdropLayer.SHEET_CONTENT"))
+        assertTrue(screen.contains(") { padding ->\n        Box(Modifier.fillMaxSize())"))
         assertFalse(screen.contains(".fillMaxSize().padding(padding)"))
         assertTrue(screen.contains("top = padding.calculateTopPadding() + 12.dp"))
         assertTrue(screen.contains("bottom = padding.calculateBottomPadding() + 12.dp"))

@@ -1693,6 +1693,15 @@ fun ChatScreen(
         )
     }
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            // The popup pills sample the complete current conversation, including its header and
+            // composer. Capturing only the padded message list left a flat source behind parts of
+            // the menu, which looked like an intermittent or simulated blur.
+            .dynamicBackdropSource(
+                DynamicBackdropLayer.SHEET_CONTENT,
+                followMotion = true
+            ),
         containerColor = if (translucentBackground) {
             Color.Transparent
         } else {
@@ -2087,14 +2096,7 @@ fun ChatScreen(
             }
         }
     ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .dynamicBackdropSource(
-                    DynamicBackdropLayer.SHEET_CONTENT,
-                    followMotion = true
-                )
-        ) {
+        Box(Modifier.fillMaxSize()) {
             val revealed = remember { mutableStateListOf<Long>() }
             CompositionLocalProvider(LocalDensity provides zoomedDensity) {
             LazyColumn(
@@ -2229,7 +2231,12 @@ fun ChatScreen(
                                 reduceMotion = LocalReduceMotion.current
                             ),
                             onEntranceStart = { if (msg.id !in animatedIds) animatedIds.add(msg.id) },
-                            onLongPress = { toggleRowSelection(rowIds) },
+                            onLongPress = {
+                                // Selection replaces the composer interaction; dismiss its IME now
+                                // so the toolbar overflow never inherits an IME-safe popup anchor.
+                                focusManager.clearFocus(force = true)
+                                toggleRowSelection(rowIds)
+                            },
                             onReact = { emoji -> applyReaction(msg, emoji) },
                             showReactionBar = canReact &&
                                 bubbleIsTheWholeSelection(rowIds, selectedMessageIds),
@@ -2617,6 +2624,21 @@ private fun ConnectedSelectionActionButton(
     }
 }
 
+/** Close the IME before attaching an anchored menu. Otherwise DropdownMenu deliberately keeps the
+ * popup inside the IME-safe window and jumps these top-bar pills down to the keyboard. Waiting one
+ * additional frame also lets the resized chat source settle before its live backdrop is sampled. */
+private suspend fun awaitChatMenuPlacement(
+    imeInsets: WindowInsets,
+    navigationInsets: WindowInsets,
+    density: Density
+) {
+    withTimeoutOrNull(700L) {
+        snapshotFlow { imeInsets.getBottom(density) }
+            .first { imeBottom -> imeBottom <= navigationInsets.getBottom(density) }
+    }
+    withFrameNanos { }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MessageSelectionToolbar(
@@ -2639,6 +2661,12 @@ internal fun MessageSelectionToolbar(
     onLockUnlock: () -> Unit
 ) {
     var overflow by remember { mutableStateOf(false) }
+    var overflowOpening by remember { mutableStateOf<Job?>(null) }
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val navigationInsets = WindowInsets.navigationBars
+    val scope = rememberCoroutineScope()
     val selectionActionGroupState = rememberExpressiveButtonGroupState()
     val actions = buildList {
         if (SelectionToolbar.showCopy(count)) {
@@ -2762,7 +2790,15 @@ internal fun MessageSelectionToolbar(
                             count = actionCount,
                             groupState = selectionActionGroupState,
                             contentDescription = stringResource(R.string.icon_more_options),
-                            onClick = { overflow = true }
+                            onClick = {
+                                overflowOpening?.cancel()
+                                focusManager.clearFocus(force = true)
+                                overflowOpening = scope.launch {
+                                    awaitChatMenuPlacement(imeInsets, navigationInsets, density)
+                                    overflow = true
+                                    overflowOpening = null
+                                }
+                            }
                         ) {
                             Icon(
                                 Icons.Rounded.MoreVert,
@@ -3095,6 +3131,12 @@ internal fun ChatTopBar(
     onSearch: () -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val navigationInsets = WindowInsets.navigationBars
+    val scope = rememberCoroutineScope()
+    var menuOpening by remember { mutableStateOf<Job?>(null) }
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
@@ -3217,7 +3259,23 @@ internal fun ChatTopBar(
                     trailingButton = {
                         SplitButtonDefaults.TonalTrailingButton(
                             checked = menuOpen,
-                            onCheckedChange = { onMenuToggle() },
+                            onCheckedChange = {
+                                menuOpening?.cancel()
+                                if (menuOpen) {
+                                    onMenuDismiss()
+                                } else {
+                                    focusManager.clearFocus(force = true)
+                                    menuOpening = scope.launch {
+                                        awaitChatMenuPlacement(
+                                            imeInsets,
+                                            navigationInsets,
+                                            density
+                                        )
+                                        onMenuToggle()
+                                        menuOpening = null
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .height(44.dp)
                                 .expressiveButtonGroupItem(

@@ -177,6 +177,7 @@ class TranslucentBackdropSurfaceTest {
         val spam = source("java/com/anindra/messages/ui/SpamBlockedScreen.kt")
         val inbox = source("java/com/anindra/messages/ui/InboxSettingsScreen.kt")
         val advanced = source("java/com/anindra/messages/ui/AdvancedSettingsScreen.kt")
+        val advancedSubs = source("java/com/anindra/messages/ui/AdvancedSubScreens.kt")
         val accessibility = source("java/com/anindra/messages/ui/AccessibilityScreen.kt")
         val about = source("java/com/anindra/messages/ui/AboutScreen.kt")
         val transfer = source("java/com/anindra/messages/ui/TransferLogScreen.kt")
@@ -193,6 +194,8 @@ class TranslucentBackdropSurfaceTest {
         assertTrue(chrome.contains("SettingsExpressiveBackdrop()"))
         assertTrue(chrome.contains("SettingsBlurredBackdropSource()"))
         assertTrue(chrome.contains("SettingsExpressiveBackdrop(registerAsSource = false)"))
+        assertTrue(chrome.contains("DynamicBackdropHost(engineKey = blurEngine)"))
+        assertTrue(chrome.contains(".fillMaxSize()\n                        .expressiveSettingsContentSource()"))
         assertTrue(chrome.contains("dynamicBackdropEffect(\n                25.dp,\n                DynamicBackdropLayer.HEADER"))
         assertTrue(chrome.contains("tint = settingsCardTint()"))
         assertTrue(chrome.contains("blurRadius = 0.dp"))
@@ -200,10 +203,22 @@ class TranslucentBackdropSurfaceTest {
         assertTrue(chrome.contains("blurEnabled = LocalSettingsCardBlurEnabled.current"))
         assertTrue(chrome.contains("tintAlpha = LocalSettingsCardAlpha.current"))
 
-        listOf(trash, spam, inbox, advanced, accessibility, about, transfer, scheduled)
+        listOf(trash, spam, inbox, advanced, advancedSubs, accessibility, about, transfer, scheduled)
             .forEach { screen ->
                 assertTrue(screen.contains("ExpressiveSettingsScaffold("))
+                assertTrue(
+                    screen.contains(") { padding ->\n        DynamicBackdropMotionTracker")
+                )
             }
+        // Scaffold insets belong to the scroll content, not its viewport: current-page rows must
+        // actually travel under the header so its backdrop samples them rather than an empty strip.
+        listOf(about, accessibility, advanced, advancedSubs, inbox).forEach { screen ->
+            val scrollChain = screen.substringAfter(".fillMaxSize()")
+            assertTrue(scrollChain.indexOf(".verticalScroll(") in 0 until scrollChain.indexOf(".padding(padding)"))
+        }
+        listOf(trash, spam, transfer, scheduled).forEach { screen ->
+            assertTrue(screen.contains("contentPadding = padding"))
+        }
         assertTrue(trash.contains("ExpressiveSettingsCard("))
         assertTrue(spam.contains("ExpressiveSettingsCard("))
         assertTrue(scheduled.contains("ExpressiveSettingsCard("))

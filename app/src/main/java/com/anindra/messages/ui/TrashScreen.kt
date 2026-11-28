@@ -101,13 +101,6 @@ fun TrashScreen(
     ClampToItemCount(conversationListState, tab == 0, conversations.size)
     ClampToItemCount(messageListState, tab == 1, messages.size)
 
-    DynamicBackdropMotionTracker {
-        if (tab == 0) {
-            conversationListState.firstVisibleItemIndex to conversationListState.firstVisibleItemScrollOffset
-        } else {
-            messageListState.firstVisibleItemIndex to messageListState.firstVisibleItemScrollOffset
-        }
-    }
 
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.trash_title),
@@ -133,77 +126,80 @@ fun TrashScreen(
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-        ) {
+        DynamicBackdropMotionTracker {
+            if (tab == 0) {
+                conversationListState.firstVisibleItemIndex to conversationListState.firstVisibleItemScrollOffset
+            } else {
+                messageListState.firstVisibleItemIndex to messageListState.firstVisibleItemScrollOffset
+            }
+        }
+
+        val tabRow: @Composable () -> Unit = {
             ExpressiveTabs(
                 tabs = listOf(
-                    ExpressiveTab(
-                        R.string.trash_tab_conversations,
-                        Icons.Rounded.Delete
-                    ),
-                    ExpressiveTab(
-                        R.string.trash_tab_messages,
-                        Icons.Rounded.ChatBubble
-                    )
+                    ExpressiveTab(R.string.trash_tab_conversations, Icons.Rounded.Delete),
+                    ExpressiveTab(R.string.trash_tab_messages, Icons.Rounded.ChatBubble)
                 ),
                 selected = tab,
                 onSelect = { tab = it }
             )
-            if (tab == 0) {
-                if (conversations.isEmpty()) {
-                    EmptyTrash(
-                        title = stringResource(R.string.trash_empty_is_empty),
-                        message = stringResource(R.string.trash_empty_message)
+        }
+        val activeItemsEmpty = if (tab == 0) conversations.isEmpty() else messages.isEmpty()
+        if (activeItemsEmpty) {
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                tabRow()
+                EmptyTrash(
+                    title = stringResource(
+                        if (tab == 0) R.string.trash_empty_is_empty
+                        else R.string.trash_messages_empty
+                    ),
+                    message = stringResource(
+                        if (tab == 0) R.string.trash_empty_message
+                        else R.string.trash_messages_empty_message
                     )
-                } else {
-                    LazyColumn(
-                        state = conversationListState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)
-                    ) {
-                        items(conversations, key = { it.id }) { convo ->
-                            Column(Modifier.animateItem()) {
-                            TrashRow(
-                                convo = convo,
-                                onRestore = { vm.restoreFromTrash(convo.id) },
-                                onDeleteForever = {
-                                    deleteConversationTarget = convo.id
-                                    showDeleteForeverDialog = true
-                                }
-                            )
-                            }
+                )
+            }
+        } else if (tab == 0) {
+            LazyColumn(
+                state = conversationListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = padding
+            ) {
+                item { tabRow() }
+                items(conversations, key = { it.id }) { convo ->
+                    Column(Modifier.animateItem()) {
+                    TrashRow(
+                        convo = convo,
+                        onRestore = { vm.restoreFromTrash(convo.id) },
+                        onDeleteForever = {
+                            deleteConversationTarget = convo.id
+                            showDeleteForeverDialog = true
                         }
+                    )
                     }
                 }
-            } else {
-                if (messages.isEmpty()) {
-                    EmptyTrash(
-                        title = stringResource(R.string.trash_messages_empty),
-                        message = stringResource(R.string.trash_messages_empty_message)
-                    )
-                } else {
-                    LazyColumn(
-                        state = messageListState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)
-                    ) {
-                        items(messages, key = { it.id }) { msg ->
-                            Column(Modifier.animateItem()) {
-                            TrashMessageRow(
-                                msg = msg,
-                                onRestore = { vm.restoreMessage(msg.id) },
-                                onDeleteForever = {
-                                    deleteMessageTarget = msg.id
-                                    showDeleteForeverDialog = true
-                                }
-                            )
-                            }
+                item { Spacer(Modifier.height(24.dp)) }
+            }
+        } else {
+            LazyColumn(
+                state = messageListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = padding
+            ) {
+                item { tabRow() }
+                items(messages, key = { it.id }) { msg ->
+                    Column(Modifier.animateItem()) {
+                    TrashMessageRow(
+                        msg = msg,
+                        onRestore = { vm.restoreMessage(msg.id) },
+                        onDeleteForever = {
+                            deleteMessageTarget = msg.id
+                            showDeleteForeverDialog = true
                         }
+                    )
                     }
                 }
+                item { Spacer(Modifier.height(24.dp)) }
             }
         }
 

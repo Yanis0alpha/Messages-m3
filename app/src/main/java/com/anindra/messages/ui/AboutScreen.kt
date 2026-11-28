@@ -239,16 +239,16 @@ internal fun AboutScreen(
     val chooserTitle = stringResource(R.string.about_share_title)
     val issueTitle = AboutLinks.issueTitle(versionName)
 
-    DynamicBackdropMotionTracker { scrollState.value }
     ExpressiveSettingsScaffold(
         title = stringResource(R.string.settings_about_title),
         onBack = onBack
     ) { padding ->
+        DynamicBackdropMotionTracker { scrollState.value }
         Column(
             modifier = Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .padding(padding)
                 .padding(horizontal = SettingsLayout.SCREEN_PADDING)
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))

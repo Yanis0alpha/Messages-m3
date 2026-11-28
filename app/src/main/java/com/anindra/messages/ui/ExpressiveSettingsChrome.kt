@@ -81,27 +81,32 @@ internal fun ExpressiveSettingsScaffold(
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable BoxScope.(PaddingValues) -> Unit
 ) {
-    Box(modifier.fillMaxSize()) {
-        ExpressiveSettingsBackdrop()
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = snackbarHost,
-            topBar = {
-                ExpressiveSettingsTopBar(
-                    title = title,
-                    onBack = onBack,
-                    titleContent = titleContent,
-                    navigationContentDescription = navigationContentDescription,
-                    actions = actions
-                )
-            }
-        ) { padding ->
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .expressiveSettingsContentSource()
-            ) {
-                content(padding)
+    val blurEngine = LocalBackdropBlurEngine.current
+    // AnimatedContent keeps the outgoing settings route alive during navigation. Give every page
+    // its own source graph so a new header cannot sample the old page underneath it.
+    DynamicBackdropHost(engineKey = blurEngine) {
+        Box(modifier.fillMaxSize()) {
+            ExpressiveSettingsBackdrop()
+            Scaffold(
+                containerColor = Color.Transparent,
+                snackbarHost = snackbarHost,
+                topBar = {
+                    ExpressiveSettingsTopBar(
+                        title = title,
+                        onBack = onBack,
+                        titleContent = titleContent,
+                        navigationContentDescription = navigationContentDescription,
+                        actions = actions
+                    )
+                }
+            ) { padding ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .expressiveSettingsContentSource()
+                ) {
+                    content(padding)
+                }
             }
         }
     }
