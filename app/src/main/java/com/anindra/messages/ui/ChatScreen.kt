@@ -1768,21 +1768,22 @@ fun ChatScreen(
                 chatRootOrigin = IntOffset(origin.x.roundToInt(), origin.y.roundToInt())
             }
     ) {
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            // The popup pills sample the complete current conversation, including its header and
-            // composer. Capturing only the padded message list left a flat source behind parts of
-            // the menu, which looked like an intermittent or simulated blur.
-            .dynamicBackdropSource(
-                DynamicBackdropLayer.SHEET_CONTENT,
-                followMotion = true
-            ),
-        containerColor = if (translucentBackground) {
+        val chatCanvasColor = if (translucentBackground) {
             Color.Transparent
         } else {
             MaterialTheme.colorScheme.background
-        },
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .dynamicBackdropSource(DynamicBackdropLayer.SHEET_BACKGROUND)
+                .background(chatCanvasColor)
+        )
+        Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        // The visible canvas is the separately recorded background above. Keeping Scaffold itself
+        // transparent prevents toolbar text and opaque chrome from entering the menu blur source.
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -2131,7 +2132,14 @@ fun ChatScreen(
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .dynamicBackdropSource(
+                    DynamicBackdropLayer.SHEET_CONTENT,
+                    followMotion = true
+                )
+        ) {
             val revealed = remember { mutableStateListOf<Long>() }
             CompositionLocalProvider(LocalDensity provides zoomedDensity) {
             LazyColumn(

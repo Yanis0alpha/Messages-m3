@@ -184,6 +184,10 @@ class FloatingChatChromeTest {
         assertFalse(appBuild.contains("implementation(libs.haze)"))
         assertTrue(blur.contains("rememberLayerBackdrop("))
         assertTrue(blur.contains("graph.registerSource(owner, layer, backdrop)"))
+        assertTrue(blur.contains("const val SHEET_BACKGROUND = 5.5f"))
+        assertTrue(blur.contains("source.layer <= DynamicBackdropLayer.SHEET_CONTENT"))
+        assertTrue(blur.contains("source.zIndex <= DynamicBackdropLayer.SHEET_CONTENT"))
+        assertFalse(blur.contains("val sheetFallback ="))
         assertTrue(blur.contains("downscaleFactor: Float"))
         assertTrue(blur.contains("override val backdropCoordinates: LayoutCoordinates?"))
         assertTrue(blur.contains("textureBlurEffect("))
@@ -235,9 +239,18 @@ class FloatingChatChromeTest {
         val bottomBar = screen.substringAfter("bottomBar = {")
             .substringBefore(") { padding ->")
 
-        assertTrue(screen.contains("Scaffold(\n        modifier = Modifier"))
+        assertTrue(screen.contains("Scaffold(\n        modifier = Modifier.fillMaxSize()"))
+        assertTrue(screen.contains("DynamicBackdropLayer.SHEET_BACKGROUND"))
         assertTrue(screen.contains("DynamicBackdropLayer.SHEET_CONTENT"))
-        assertTrue(screen.contains(") { padding ->\n        Box(Modifier.fillMaxSize())"))
+        assertTrue(
+            screen.contains(
+                ") { padding ->\n" +
+                    "        Box(\n" +
+                    "            Modifier\n" +
+                    "                .fillMaxSize()\n" +
+                    "                .dynamicBackdropSource("
+            )
+        )
         assertFalse(screen.contains(".fillMaxSize().padding(padding)"))
         assertTrue(screen.contains("top = padding.calculateTopPadding() + 12.dp"))
         assertTrue(screen.contains("bottom = padding.calculateBottomPadding() + 12.dp"))

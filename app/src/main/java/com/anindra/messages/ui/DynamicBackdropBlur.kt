@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -81,7 +80,9 @@ internal object DynamicBackdropLayer {
     const val HEADER = 3f
     const val NAVIGATION = 4f
     const val SHEET = 5f
-    // Sheet children are above the sheet backdrop and must never be fed back into it.
+    // Chat chrome is not part of either source: floating pills sample the clean page underneath
+    // instead of re-blurring toolbar text and producing halos around the first menu rows.
+    const val SHEET_BACKGROUND = 5.5f
     const val SHEET_CONTENT = 6f
     const val SHEET_FLOATING_CONTENT = 7f
 }
@@ -141,7 +142,8 @@ private class DynamicBackdropGraph {
             .filter { source ->
                 when (layer) {
                     DynamicBackdropLayer.SHEET_FLOATING_CONTENT ->
-                        source.layer == DynamicBackdropLayer.SHEET_CONTENT
+                        source.layer <= DynamicBackdropLayer.SHEET_CONTENT &&
+                            source.layer != DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND
                     DynamicBackdropLayer.SETTINGS_CARD ->
                         source.layer == DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND
                     else ->
@@ -325,16 +327,7 @@ internal fun Modifier.dynamicBackdropSource(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@composed sourceModifier
     val graph = LocalDynamicBackdropGraph.current ?: return@composed sourceModifier
     val owner = remember(graph) { Any() }
-    val sheetFallback = MaterialTheme.colorScheme.surface
-    val backdrop = rememberLayerBackdrop(
-        onDraw = {
-            if (layer == DynamicBackdropLayer.SHEET_CONTENT) {
-                // Only the recorded layer receives this base; the visible sheet keeps its tint.
-                drawRect(sheetFallback)
-            }
-            drawContent()
-        }
-    )
+    val backdrop = rememberLayerBackdrop(onDraw = { drawContent() })
     DisposableEffect(graph, owner, layer, backdrop) {
         graph.registerSource(owner, layer, backdrop)
         onDispose { graph.unregisterSource(owner) }
@@ -367,7 +360,8 @@ internal fun Modifier.dynamicBackdropEffect(
             HazeSourceSelection.All.where { source ->
                 when (layer) {
                     DynamicBackdropLayer.SHEET_FLOATING_CONTENT ->
-                        source.zIndex == DynamicBackdropLayer.SHEET_CONTENT
+                        source.zIndex <= DynamicBackdropLayer.SHEET_CONTENT &&
+                            source.zIndex != DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND
                     DynamicBackdropLayer.SETTINGS_CARD ->
                         source.zIndex == DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND
                     else ->
