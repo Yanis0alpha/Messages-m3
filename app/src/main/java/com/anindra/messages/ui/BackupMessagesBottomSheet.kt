@@ -96,139 +96,157 @@ internal fun BackupMessagesBottomSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            GroupedRowList {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onChooseFolder)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Folder,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_backup_save_to),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+            SettingsGroup {
+                GroupedRowCard(position = RowPosition.FIRST) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onChooseFolder)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
                         )
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_backup_save_to),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = if (BackupLocation.isCustom(backupFolder)) {
+                                    BackupLocation.label(backupFolder)
+                                } else {
+                                    context.getString(R.string.settings_backup_location_default_option)
+                                },
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
                         Text(
-                            text = if (BackupLocation.isCustom(backupFolder)) {
-                                BackupLocation.label(backupFolder)
-                            } else {
-                                context.getString(R.string.settings_backup_location_default_option)
-                            },
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.settings_backup_change),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            GroupedRowList {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = pin,
-                        onValueChange = onPinChange,
-                        label = { Text(stringResource(R.string.settings_pin_enter)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        visualTransformation = PasswordVisualTransformation(),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = pinConfirmation,
-                        onValueChange = onPinConfirmationChange,
-                        label = { Text(stringResource(R.string.settings_pin_repeat)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        visualTransformation = PasswordVisualTransformation(),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            if (pinError != null) {
-                Text(
-                    text = pinError,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-
-            GroupedRowList {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onPeriodicBackupChange(!periodicBackup) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_periodic_backup_title),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_periodic_backup_interval_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = stringResource(R.string.settings_backup_change),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
-                    ExpressiveSwitch(
-                        checked = periodicBackup,
-                        onCheckedChange = onPeriodicBackupChange
-                    )
                 }
 
-                if (periodicBackup) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_periodic_backup_interval_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                    )
-                    listOf(
-                        PeriodicBackupScheduler.INTERVAL_DAILY to
-                            stringResource(R.string.settings_periodic_backup_daily),
-                        PeriodicBackupScheduler.INTERVAL_WEEKLY to
-                            stringResource(R.string.settings_periodic_backup_weekly)
-                    ).forEach { (value, label) ->
+                GroupedRowCard(position = RowPosition.MIDDLE) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = pin,
+                            onValueChange = onPinChange,
+                            label = { Text(stringResource(R.string.settings_pin_enter)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.NumberPassword
+                            ),
+                            visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = pinConfirmation,
+                            onValueChange = onPinConfirmationChange,
+                            label = { Text(stringResource(R.string.settings_pin_repeat)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.NumberPassword
+                            ),
+                            visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (pinError != null) {
+                            Text(
+                                text = pinError,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 8.dp)
+                            )
+                        }
+                    }
+                }
+
+                GroupedRowCard(position = RowPosition.LAST) {
+                    Column {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onPeriodicIntervalChange(value) }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .clickable { onPeriodicBackupChange(!periodicBackup) }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
-                                selected = periodicInterval == value,
-                                onClick = null
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_periodic_backup_title),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.settings_periodic_backup_interval_title
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            ExpressiveSwitch(
+                                checked = periodicBackup,
+                                onCheckedChange = onPeriodicBackupChange
                             )
-                            Spacer(Modifier.width(8.dp))
-                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+                        }
+
+                        if (periodicBackup) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_periodic_backup_interval_title
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 12.dp
+                                )
+                            )
+                            listOf(
+                                PeriodicBackupScheduler.INTERVAL_DAILY to
+                                    stringResource(R.string.settings_periodic_backup_daily),
+                                PeriodicBackupScheduler.INTERVAL_WEEKLY to
+                                    stringResource(R.string.settings_periodic_backup_weekly)
+                            ).forEach { (value, label) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onPeriodicIntervalChange(value) }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = periodicInterval == value,
+                                        onClick = null
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
                 }
             }
 
@@ -248,7 +266,7 @@ internal fun BackupMessagesBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .expressiveButtonGroupItem(actionGroupState, 0, cancelPressed)
+                        .expressiveButtonGroupItem(actionGroupState, 0, 2, cancelPressed)
                 ) {
                     Text(stringResource(R.string.common_cancel))
                 }
@@ -264,7 +282,7 @@ internal fun BackupMessagesBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .expressiveButtonGroupItem(actionGroupState, 1, savePressed)
+                        .expressiveButtonGroupItem(actionGroupState, 1, 2, savePressed)
                 ) {
                     Text(stringResource(R.string.settings_save))
                 }

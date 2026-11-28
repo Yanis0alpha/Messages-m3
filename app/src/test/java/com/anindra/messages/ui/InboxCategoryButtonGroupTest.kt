@@ -60,11 +60,14 @@ class InboxCategoryButtonGroupTest {
 
     @Test
     fun everyModernButtonGroupSharesThePressGrowthAndSiblingYieldMotion() {
-        assertEquals(1f, ExpressiveButtonGroupMotion.horizontalScale(0, -1), 0f)
-        assertEquals(1.08f, ExpressiveButtonGroupMotion.horizontalScale(1, 1), 0f)
-        assertEquals(0.94f, ExpressiveButtonGroupMotion.horizontalScale(0, 1), 0f)
-        assertEquals(1.04f, ExpressiveButtonGroupMotion.verticalScale(1, 1), 0f)
-        assertEquals(0.98f, ExpressiveButtonGroupMotion.verticalScale(0, 1), 0f)
+        assertEquals(1f, ExpressiveButtonGroupMotion.horizontalScale(0, 2, -1), 0f)
+        assertEquals(1.08f, ExpressiveButtonGroupMotion.horizontalScale(1, 2, 1), 0f)
+        assertEquals(0.92f, ExpressiveButtonGroupMotion.horizontalScale(0, 2, 1), 0.0001f)
+        assertEquals(0.96f, ExpressiveButtonGroupMotion.horizontalScale(0, 3, 1), 0.0001f)
+        assertEquals(1f, ExpressiveButtonGroupMotion.pivotFraction(1, 2, 1), 0f)
+        assertEquals(0f, ExpressiveButtonGroupMotion.pivotFraction(0, 2, 1), 0f)
+        assertEquals(0f, ExpressiveButtonGroupMotion.pivotFraction(0, 2, 0), 0f)
+        assertEquals(1f, ExpressiveButtonGroupMotion.pivotFraction(1, 2, 0), 0f)
 
         val shared = source("java/com/anindra/messages/ui/ConnectedButtonGroup.kt")
         val conversations = source("java/com/anindra/messages/ui/ConversationsScreen.kt")
@@ -78,7 +81,8 @@ class InboxCategoryButtonGroupTest {
         assertTrue(shared.contains("animateFloatAsState("))
         assertTrue(shared.contains("motionSpring(reduceMotion)"))
         assertTrue(shared.contains("scaleX = horizontalScale"))
-        assertTrue(shared.contains("scaleY = verticalScale"))
+        assertTrue(shared.contains("transformOrigin = TransformOrigin("))
+        assertTrue(shared.contains("fun pivotFraction("))
         listOf(conversations, chat, persistent, backup, inbox, contacts).forEach { screen ->
             assertTrue(screen.contains("expressiveButtonGroupItem("))
         }

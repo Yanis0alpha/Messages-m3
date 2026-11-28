@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.Dp
@@ -51,20 +52,25 @@ internal object ConnectedButtonGroupLayout {
 /** Scale targets shared by every connected, segmented and split button group. */
 internal object ExpressiveButtonGroupMotion {
     const val PRESSED_HORIZONTAL_SCALE = 1.08f
-    const val PRESSED_VERTICAL_SCALE = 1.04f
-    const val SIBLING_HORIZONTAL_SCALE = 0.94f
-    const val SIBLING_VERTICAL_SCALE = 0.98f
+    private const val PRESSED_GROWTH = PRESSED_HORIZONTAL_SCALE - 1f
 
-    fun horizontalScale(index: Int, pressedIndex: Int): Float = when {
-        pressedIndex < 0 -> 1f
+    fun horizontalScale(index: Int, count: Int, pressedIndex: Int): Float = when {
+        pressedIndex < 0 || count <= 1 -> 1f
         index == pressedIndex -> PRESSED_HORIZONTAL_SCALE
-        else -> SIBLING_HORIZONTAL_SCALE
+        else -> 1f - PRESSED_GROWTH / (count - 1)
     }
 
-    fun verticalScale(index: Int, pressedIndex: Int): Float = when {
-        pressedIndex < 0 -> 1f
-        index == pressedIndex -> PRESSED_VERTICAL_SCALE
-        else -> SIBLING_VERTICAL_SCALE
+    /**
+     * Keep the group's outside edges still: a right-hand press grows left while
+     * every button before it yields left, and the inverse happens from the left.
+     */
+    fun pivotFraction(index: Int, count: Int, pressedIndex: Int): Float = when {
+        pressedIndex < 0 -> 0.5f
+        index < pressedIndex -> 0f
+        index > pressedIndex -> 1f
+        index == 0 -> 0f
+        index == count - 1 -> 1f
+        else -> 0.5f
     }
 }
 
@@ -94,6 +100,7 @@ internal fun rememberExpressiveButtonGroupState(): ExpressiveButtonGroupState =
 internal fun Modifier.expressiveButtonGroupItem(
     state: ExpressiveButtonGroupState,
     index: Int,
+    count: Int,
     pressed: Boolean
 ): Modifier {
     LaunchedEffect(state, index, pressed) {
@@ -105,20 +112,27 @@ internal fun Modifier.expressiveButtonGroupItem(
 
     val reduceMotion = LocalReduceMotion.current
     val horizontalScale by animateFloatAsState(
-        targetValue = ExpressiveButtonGroupMotion.horizontalScale(index, state.pressedIndex),
+        targetValue = ExpressiveButtonGroupMotion.horizontalScale(
+            index,
+            count,
+            state.pressedIndex
+        ),
         animationSpec = motionSpring(reduceMotion),
         label = "expressiveButtonGroupHorizontalScale"
     )
-    val verticalScale by animateFloatAsState(
-        targetValue = ExpressiveButtonGroupMotion.verticalScale(index, state.pressedIndex),
-        animationSpec = motionSpring(reduceMotion),
-        label = "expressiveButtonGroupVerticalScale"
+    val pivotFraction = ExpressiveButtonGroupMotion.pivotFraction(
+        index,
+        count,
+        state.pressedIndex
     )
 
     return this
         .graphicsLayer {
             scaleX = horizontalScale
-            scaleY = verticalScale
+            transformOrigin = TransformOrigin(
+                pivotFractionX = pivotFraction,
+                pivotFractionY = 0.5f
+            )
         }
         .zIndex(if (state.pressedIndex == index) 2f else 0f)
 }

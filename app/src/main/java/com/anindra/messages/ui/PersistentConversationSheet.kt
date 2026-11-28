@@ -741,7 +741,7 @@ private fun PersistentSheetActionButton(
         onClick = onClick,
         modifier = Modifier
             .height(ConnectedButtonGroupLayout.HEIGHT)
-            .expressiveButtonGroupItem(groupState, index, pressed),
+            .expressiveButtonGroupItem(groupState, index, 2, pressed),
         shape = RoundedCornerShape(
             topStart = startCorner,
             topEnd = endCorner,

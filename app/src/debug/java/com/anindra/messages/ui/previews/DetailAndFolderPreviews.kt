@@ -60,6 +60,7 @@ private fun DetailRowsPreview() {
             trailing = {
                 DetailActionButton(
                     index = 0,
+                    count = 1,
                     groupState = trailingActionState,
                     icon = Icons.Rounded.Call,
                     label = "Call",
@@ -79,6 +80,7 @@ private fun DetailActionButtonsPreview() {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             DetailActionButton(
                 index = 0,
+                count = 3,
                 groupState = actionGroupState,
                 icon = Icons.Rounded.Call,
                 label = "Call",
@@ -86,6 +88,7 @@ private fun DetailActionButtonsPreview() {
             )
             DetailActionButton(
                 index = 1,
+                count = 3,
                 groupState = actionGroupState,
                 icon = Icons.AutoMirrored.Rounded.Chat,
                 label = "Message",
@@ -93,6 +96,7 @@ private fun DetailActionButtonsPreview() {
             )
             DetailActionButton(
                 index = 2,
+                count = 3,
                 groupState = actionGroupState,
                 icon = Icons.Rounded.DeleteForever,
                 label = "Delete",

@@ -352,6 +352,7 @@ onBack: () -> Unit,
                     ) {
                         DetailActionButton(
                             index = 0,
+                            count = 2,
                             groupState = detailActionGroupState,
                             icon = Icons.Rounded.Call,
                             label = stringResource(R.string.action_call),
@@ -368,6 +369,7 @@ onBack: () -> Unit,
                         if (contactsLoaded && savedContact != null) {
                             DetailActionButton(
                                 index = 1,
+                                count = 2,
                                 groupState = detailActionGroupState,
                                 icon = Icons.Rounded.Person,
                                 label = stringResource(R.string.action_info),
@@ -380,6 +382,7 @@ onBack: () -> Unit,
                         } else {
                             DetailActionButton(
                                 index = 1,
+                                count = 2,
                                 groupState = detailActionGroupState,
                                 // Same plain profile icon as the saved case: only the
                                 // label says whether this adds or opens the contact.
@@ -576,6 +579,7 @@ onBack: () -> Unit,
 @Composable
 internal fun DetailActionButton(
     index: Int,
+    count: Int,
     groupState: ExpressiveButtonGroupState,
     icon: ImageVector,
     label: String,
@@ -586,7 +590,7 @@ internal fun DetailActionButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .expressiveButtonGroupItem(groupState, index, pressed)
+            .expressiveButtonGroupItem(groupState, index, count, pressed)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,

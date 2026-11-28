@@ -2596,7 +2596,7 @@ private fun ConnectedSelectionActionButton(
         onClick = onClick,
         modifier = Modifier
             .size(ConnectedButtonGroupLayout.HEIGHT)
-            .expressiveButtonGroupItem(groupState, index, pressed)
+            .expressiveButtonGroupItem(groupState, index, count, pressed)
             .semantics {
                 this.contentDescription = contentDescription
                 role = Role.Button
@@ -3200,6 +3200,7 @@ internal fun ChatTopBar(
                                 .expressiveButtonGroupItem(
                                     splitGroupState,
                                     0,
+                                    2,
                                     leadingPressed
                                 ),
                             interactionSource = leadingInteraction,
@@ -3221,6 +3222,7 @@ internal fun ChatTopBar(
                                 .expressiveButtonGroupItem(
                                     splitGroupState,
                                     1,
+                                    2,
                                     trailingPressed
                                 ),
                             interactionSource = trailingInteraction,

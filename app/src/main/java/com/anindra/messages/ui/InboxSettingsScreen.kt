@@ -445,6 +445,7 @@ internal fun AddCategoryRuleForm(
                     modifier = Modifier.expressiveButtonGroupItem(
                         kindGroupState,
                         index,
+                        RuleKind.entries.size,
                         pressed
                     ),
                     interactionSource = interactionSource

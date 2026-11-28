@@ -2108,7 +2108,7 @@ internal fun InboxCategoryChip(
         modifier = Modifier
             .height(ConnectedButtonGroupLayout.HEIGHT)
             .widthIn(min = ConnectedButtonGroupLayout.MIN_WIDTH)
-            .expressiveButtonGroupItem(groupState, index, pressed)
+            .expressiveButtonGroupItem(groupState, index, count, pressed)
             .zIndex(if (selected || pressed) 1f else 0f)
             .semantics { role = Role.RadioButton },
         shape = RoundedCornerShape(
