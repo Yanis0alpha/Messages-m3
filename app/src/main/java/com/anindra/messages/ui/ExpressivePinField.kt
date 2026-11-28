@@ -1,5 +1,15 @@
 package com.anindra.messages.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,7 +42,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.anindra.messages.ui.theme.LocalReduceMotion
+import com.anindra.messages.ui.theme.Motion
+import com.anindra.messages.ui.theme.motionSpring
+import com.anindra.messages.ui.theme.motionTween
+
+private const val PIN_HINT_MARKERS = 4
+private const val MAX_PIN_MARKERS = 16
 
 /** Password input that obscures each digit with a position-based expressive shape, never a glyph. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -46,6 +64,42 @@ internal fun ExpressivePinField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    val reduceMotion = LocalReduceMotion.current
+    val markerScaleSpec = remember(reduceMotion) {
+        motionSpring<Float>(
+            reduceMotion = reduceMotion,
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
+    val markerOffsetSpec = remember(reduceMotion) {
+        motionSpring<Int>(
+            reduceMotion = reduceMotion,
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
+    val markerSizeSpec = remember(reduceMotion) {
+        motionSpring<IntSize>(
+            reduceMotion = reduceMotion,
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
+    val markerFadeSpec = remember(reduceMotion) {
+        motionTween<Float>(
+            reduceMotion = reduceMotion,
+            durationMs = Motion.DURATION_SHORT4,
+            easing = Motion.emphasizedDecelerate(reduceMotion)
+        )
+    }
+    val markerExitSpec = remember(reduceMotion) {
+        motionTween<Float>(
+            reduceMotion = reduceMotion,
+            durationMs = Motion.DURATION_SHORT4,
+            easing = Motion.emphasizedAccelerate(reduceMotion)
+        )
+    }
     val fieldShape = RoundedCornerShape(18.dp)
     val borderColor = when {
         isError -> MaterialTheme.colorScheme.error
@@ -103,27 +157,77 @@ internal fun ExpressivePinField(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val markerCount = if (value.isEmpty()) 4 else value.length.coerceAtMost(16)
-                        repeat(markerCount) { index ->
-                            if (index > 0) Spacer(Modifier.size(3.dp))
-                            val markerModifier = Modifier.size(14.dp)
-                            val markerShape = markerShapes[index % markerShapes.size].toShape()
-                            if (value.isEmpty()) {
-                                Surface(
-                                    modifier = markerModifier,
-                                    shape = markerShape,
-                                    color = Color.Transparent,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.outlineVariant
+                        val enteredCount = value.length.coerceAtMost(MAX_PIN_MARKERS)
+                        val visibleSlotCount = maxOf(PIN_HINT_MARKERS, enteredCount)
+                        repeat(MAX_PIN_MARKERS) { index ->
+                            AnimatedVisibility(
+                                visible = index < visibleSlotCount,
+                                enter = fadeIn(markerFadeSpec) +
+                                    scaleIn(
+                                        initialScale = 0.25f,
+                                        animationSpec = markerScaleSpec
+                                    ) +
+                                    expandHorizontally(
+                                        expandFrom = Alignment.Start,
+                                        animationSpec = markerSizeSpec
+                                    ),
+                                exit = fadeOut(markerExitSpec) +
+                                    scaleOut(
+                                        targetScale = 0.45f,
+                                        animationSpec = markerExitSpec
+                                    ) +
+                                    shrinkHorizontally(
+                                        shrinkTowards = Alignment.Start,
+                                        animationSpec = markerSizeSpec
                                     )
-                                ) {}
-                            } else {
-                                Surface(
-                                    modifier = markerModifier,
-                                    shape = markerShape,
-                                    color = markerColors[index % markerColors.size]
-                                ) {}
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (index > 0) Spacer(Modifier.size(3.dp))
+                                    val markerShape = markerShapes[
+                                        index % markerShapes.size
+                                    ].toShape()
+                                    Box(
+                                        modifier = Modifier.size(14.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier.matchParentSize(),
+                                            shape = markerShape,
+                                            color = Color.Transparent,
+                                            border = BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            )
+                                        ) {}
+                                        AnimatedVisibility(
+                                            visible = index < enteredCount,
+                                            enter = fadeIn(markerFadeSpec) +
+                                                scaleIn(
+                                                    initialScale = 0.18f,
+                                                    animationSpec = markerScaleSpec
+                                                ) +
+                                                slideInVertically(
+                                                    initialOffsetY = { height -> height / 2 },
+                                                    animationSpec = markerOffsetSpec
+                                                ),
+                                            exit = fadeOut(markerExitSpec) +
+                                                scaleOut(
+                                                    targetScale = 0.35f,
+                                                    animationSpec = markerExitSpec
+                                                ) +
+                                                slideOutVertically(
+                                                    targetOffsetY = { height -> -height / 3 },
+                                                    animationSpec = markerOffsetSpec
+                                                )
+                                        ) {
+                                            Surface(
+                                                modifier = Modifier.matchParentSize(),
+                                                shape = markerShape,
+                                                color = markerColors[index % markerColors.size]
+                                            ) {}
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

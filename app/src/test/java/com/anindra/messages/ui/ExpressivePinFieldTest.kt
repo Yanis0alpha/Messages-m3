@@ -30,6 +30,21 @@ class ExpressivePinFieldTest {
     }
 
     @Test
+    fun typedShapesPopInAndRespectReducedMotion() {
+        val field = source("java/com/anindra/messages/ui/ExpressivePinField.kt")
+
+        assertTrue(field.contains("AnimatedVisibility("))
+        assertTrue(field.contains("scaleIn("))
+        assertTrue(field.contains("slideInVertically("))
+        assertTrue(field.contains("scaleOut("))
+        assertTrue(field.contains("LocalReduceMotion.current"))
+        assertTrue(field.contains("motionSpring<Float>("))
+        assertTrue(field.contains("Spring.DampingRatioMediumBouncy"))
+        assertTrue(field.contains("visible = index < enteredCount"))
+        assertTrue(field.contains("repeat(MAX_PIN_MARKERS)"))
+    }
+
+    @Test
     fun everyBackupPinEntryUsesTheSharedExpressiveField() {
         val backup = source("java/com/anindra/messages/ui/BackupMessagesBottomSheet.kt")
         val modern = source("java/com/anindra/messages/ui/SettingsScreen.kt")
