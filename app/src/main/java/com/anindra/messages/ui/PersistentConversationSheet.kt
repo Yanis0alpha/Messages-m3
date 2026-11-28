@@ -376,7 +376,8 @@ internal fun PersistentConversationSheet(
                         .dynamicBackdropEffect(
                             ChatSheetLayout.BACKGROUND_BLUR_RADIUS,
                             DynamicBackdropLayer.SHEET,
-                            followMotion = true
+                            followMotion = true,
+                            shape = sheetShape
                         )
                         .onGloballyPositioned { coordinates ->
                             val currentTopInRoot = coordinates.positionInRoot().y

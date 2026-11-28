@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">選擇半透明表面模糊後方內容的方式</string>
     <string name="settings_blur_engine_texture">紋理 — 建議</string>
     <string name="settings_blur_engine_platform">Android 原生 — 實驗性</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — 實驗性</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — 實驗性</string>
     <string name="settings_card_opacity_title">設定卡片不透明度</string>
     <string name="settings_category_appearance">外觀</string>
     <string name="settings_category_organization">整理</string>

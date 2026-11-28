@@ -186,7 +186,8 @@ class AboutLinksTest {
         // "Apache License 2.0" lines.
         val apache = AboutLinks.LICENCES["Apache License 2.0"]
         requireNotNull(apache) { "the Apache group is missing" }
-        assertTrue("all four libraries sit under it", apache.size >= 4)
+        assertTrue("all Apache libraries sit under one heading", apache.size >= 4)
+        assertTrue("Haze is credited", apache.contains("Haze"))
         assertEquals(
             "each licence appears exactly once",
             AboutLinks.LICENCES.keys.toList().distinct(),

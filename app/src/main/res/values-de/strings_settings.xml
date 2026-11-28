@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">Wähle, wie durchscheinende Oberflächen den Inhalt dahinter weichzeichnen</string>
     <string name="settings_blur_engine_texture">Textur — empfohlen</string>
     <string name="settings_blur_engine_platform">Android-nativ — experimentell</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — experimentell</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — experimentell</string>
     <string name="settings_card_opacity_title">Deckkraft der Einstellungskarten</string>
     <string name="settings_category_appearance">Darstellung</string>
     <string name="settings_category_organization">Organisation</string>

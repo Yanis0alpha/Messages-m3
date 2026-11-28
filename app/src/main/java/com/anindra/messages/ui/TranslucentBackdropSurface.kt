@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** A clipped Material tint over the shared same-frame backdrop blur. */
+/** A clipped Material tint over the selected shared same-frame backdrop effect. */
 @Composable
 internal fun TranslucentBackdropSurface(
     shape: Shape,
@@ -33,7 +33,12 @@ internal fun TranslucentBackdropSurface(
             // independent sources, which keeps long Settings lists to one recorded backdrop.
             .then(
                 if (blurEnabled) {
-                    Modifier.dynamicBackdropEffect(blurRadius, backdropLayer, followMotion)
+                    Modifier.dynamicBackdropEffect(
+                        blurRadius = blurRadius,
+                        layer = backdropLayer,
+                        followMotion = followMotion,
+                        shape = shape
+                    )
                 } else {
                     Modifier
                 }

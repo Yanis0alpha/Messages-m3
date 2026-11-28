@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">Wybierz sposób rozmywania treści za półprzezroczystymi powierzchniami</string>
     <string name="settings_blur_engine_texture">Teksturowy — zalecany</string>
     <string name="settings_blur_engine_platform">Natywny Android — eksperymentalny</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — eksperymentalny</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — eksperymentalny</string>
     <string name="settings_card_opacity_title">Krycie kart Ustawień</string>
     <string name="settings_category_appearance">Wygląd</string>
     <string name="settings_category_organization">Organizacja</string>

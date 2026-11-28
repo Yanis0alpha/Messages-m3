@@ -5,6 +5,7 @@ import android.graphics.Shader
 import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +26,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -33,21 +35,33 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.data.BackdropBlurEngine
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeSourceRetention
+import dev.chrisbanes.haze.HazeSourceSelection
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.effect
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlurEffect
 
 /** Shared layer ordering for same-frame backdrop composition. */
+private const val HAZE_NOISE_FACTOR = 0.0045f
+
 internal object DynamicBackdropLayer {
     const val BACKGROUND = 0f
-    // Settings pre-blurs its static expressive background once; moving cards only copy it.
+    // Settings processes its static expressive background once; moving cards only sample it.
     const val SETTINGS_BLURRED_BACKGROUND = 0.5f
     const val SETTINGS_CARD = 0.75f
     const val CONTENT = 1f
@@ -173,18 +187,23 @@ private class RegisteredBackdrop(
 
 private val LocalDynamicBackdropGraph = staticCompositionLocalOf<DynamicBackdropGraph?> { null }
 
-/** Texture is the validated default; Platform is an opt-in full-resolution comparison engine. */
+/** Texture is the validated default; the remaining engines are explicit user choices. */
 internal val LocalBackdropBlurEngine = staticCompositionLocalOf {
     BackdropBlurEngine.TEXTURE
 }
 
-/** One shared, hardware-accelerated LayerBackdrop graph for all glass surfaces. */
+/** Haze shares the same source graph semantics as the existing miuix pipelines. */
+internal val LocalBackdropHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+/** One shared, hardware-accelerated source graph for all translucent surfaces. */
 @Composable
 internal fun DynamicBackdropHost(content: @Composable () -> Unit) {
-    // The dependency's manifest starts at API 33. On Android 10-12, do not initialise any miuix
-    // class: translucent surfaces keep their Material tint and the rest of the UI remains intact.
+    val hazeState = rememberHazeState()
+
+    // The miuix dependency's manifest starts at API 33. Haze remains available on Android 10-12,
+    // where its own renderer chooses the best supported fallback without initialising miuix.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        content()
+        CompositionLocalProvider(LocalBackdropHazeState provides hazeState, content = content)
         return
     }
 
@@ -200,7 +219,11 @@ internal fun DynamicBackdropHost(content: @Composable () -> Unit) {
             }
         }
     }
-    CompositionLocalProvider(LocalDynamicBackdropGraph provides graph, content = content)
+    CompositionLocalProvider(
+        LocalDynamicBackdropGraph provides graph,
+        LocalBackdropHazeState provides hazeState,
+        content = content
+    )
 }
 
 /** Keeps live glass aligned while a scroll or sheet offset is changing, then fully suspends. */
@@ -240,9 +263,31 @@ internal fun Modifier.dynamicBackdropSource(
     layer: Float,
     followMotion: Boolean = false
 ): Modifier = composed {
+    val blurEngine = LocalBackdropBlurEngine.current
+    val hazeState = LocalBackdropHazeState.current
+    val usesHaze = hazeState != null &&
+        (blurEngine == BackdropBlurEngine.HAZE_BLUR ||
+            blurEngine == BackdropBlurEngine.LIQUID_GLASS)
+    val sourceModifier = if (usesHaze) {
+        this.hazeSource(state = requireNotNull(hazeState), zIndex = layer)
+    } else {
+        this
+    }
+    if (usesHaze) {
+        val graph = LocalDynamicBackdropGraph.current
+        return@composed if (followMotion && graph != null) {
+            sourceModifier.drawWithContent {
+                graph.motionFrame
+                drawContent()
+            }
+        } else {
+            sourceModifier
+        }
+    }
+
     // miuix-blur uses Android RuntimeShader, just as BakaSU Manager does.
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@composed this
-    val graph = LocalDynamicBackdropGraph.current ?: return@composed this
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@composed sourceModifier
+    val graph = LocalDynamicBackdropGraph.current ?: return@composed sourceModifier
     val owner = remember(graph) { Any() }
     val sheetFallback = MaterialTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop(
@@ -259,26 +304,90 @@ internal fun Modifier.dynamicBackdropSource(
         onDispose { graph.unregisterSource(owner) }
     }
     val refreshed = if (followMotion) {
-        this.drawWithContent {
+        sourceModifier.drawWithContent {
             graph.motionFrame
             drawContent()
         }
     } else {
-        this
+        sourceModifier
     }
     refreshed.layerBackdrop(backdrop)
 }
 
-/** Samples every lower layer with the app-wide texture or opt-in platform blur engine. */
+/** Samples every lower layer with the selected app-wide backdrop engine. */
 internal fun Modifier.dynamicBackdropEffect(
     blurRadius: Dp = 25.dp,
     layer: Float = DynamicBackdropLayer.CONTENT,
-    followMotion: Boolean = false
+    followMotion: Boolean = false,
+    shape: Shape? = null
 ): Modifier = composed {
+    val blurEngine = LocalBackdropBlurEngine.current
+    val hazeState = LocalBackdropHazeState.current
+    if (hazeState != null &&
+        (blurEngine == BackdropBlurEngine.HAZE_BLUR ||
+            blurEngine == BackdropBlurEngine.LIQUID_GLASS)
+    ) {
+        val selection = remember(layer) {
+            HazeSourceSelection.All.where { source ->
+                when (layer) {
+                    DynamicBackdropLayer.SHEET_FLOATING_CONTENT ->
+                        source.zIndex == DynamicBackdropLayer.SHEET_CONTENT
+                    DynamicBackdropLayer.SETTINGS_CARD ->
+                        source.zIndex == DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND
+                    else ->
+                        source.zIndex < layer &&
+                            source.zIndex != DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND
+                }
+            }
+        }
+        val input = remember(hazeState, selection) {
+            HazeInput.Sources(
+                state = hazeState,
+                selection = selection,
+                retention = HazeSourceRetention.ClearWhenUnavailable
+            )
+        }
+        val roundedShape = shape as? RoundedCornerShape
+        val hazeModifier = when (blurEngine) {
+            BackdropBlurEngine.HAZE_BLUR -> {
+                if (blurRadius.value <= 0f) {
+                    this
+                } else {
+                    val style = remember(blurRadius) {
+                        HazeBlurStyle {
+                            blurRadius(blurRadius)
+                            noiseFactor(HAZE_NOISE_FACTOR)
+                        }
+                    }
+                    this.hazeBlur(input = input, style = style)
+                }
+            }
+            BackdropBlurEngine.LIQUID_GLASS -> {
+                val style = remember(roundedShape) {
+                    GlassStyle.regular.then {
+                        if (roundedShape != null) this.shape(roundedShape)
+                    }
+                }
+                // Unlike a tinted imitation, hazeGlass refracts captured lower-layer pixels and
+                // renders shape-aware lighting/specular edges with its own capability fallback.
+                this.hazeGlass(input = input, style = style)
+            }
+            else -> this
+        }
+        val graph = LocalDynamicBackdropGraph.current
+        return@composed if (followMotion && graph != null) {
+            hazeModifier.drawWithContent {
+                graph.motionFrame
+                drawContent()
+            }
+        } else {
+            hazeModifier
+        }
+    }
+
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@composed this
     val graph = LocalDynamicBackdropGraph.current ?: return@composed this
     val backdrop = remember(graph, layer) { graph.backdropBelow(layer) }
-    val blurEngine = LocalBackdropBlurEngine.current
     val density = LocalDensity.current
     val blurRadiusPx = with(density) { blurRadius.toPx() }
     val platformBlurEffect = remember(blurEngine, blurRadiusPx) {
@@ -313,6 +422,8 @@ internal fun Modifier.dynamicBackdropEffect(
                         padding = maxOf(padding, blurRadiusPx * 2f)
                         effect(nativeEffect)
                     }
+                    BackdropBlurEngine.HAZE_BLUR,
+                    BackdropBlurEngine.LIQUID_GLASS -> Unit
                 }
             }
         }

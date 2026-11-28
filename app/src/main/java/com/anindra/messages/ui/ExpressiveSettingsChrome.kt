@@ -126,7 +126,8 @@ internal fun ExpressiveSettingsTopBar(
             .dynamicBackdropEffect(
                 25.dp,
                 DynamicBackdropLayer.HEADER,
-                followMotion = true
+                followMotion = true,
+                shape = shape
             )
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)),
         colors = TopAppBarDefaults.topAppBarColors(
@@ -289,7 +290,8 @@ internal fun ExpressiveSettingsBottomSheet(
                 .dynamicBackdropEffect(
                     25.dp,
                     DynamicBackdropLayer.SHEET,
-                    followMotion = true
+                    followMotion = true,
+                    shape = shape
                 )
         ) {
             Box(

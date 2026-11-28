@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">Выберите, как полупрозрачные поверхности размывают содержимое позади них</string>
     <string name="settings_blur_engine_texture">Текстурный — рекомендуется</string>
     <string name="settings_blur_engine_platform">Нативный Android — экспериментальный</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — экспериментальный</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — экспериментальный</string>
     <string name="settings_card_opacity_title">Непрозрачность карточек настроек</string>
     <string name="settings_category_appearance">Внешний вид</string>
     <string name="settings_category_organization">Организация</string>

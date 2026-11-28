@@ -18,10 +18,9 @@ class BlurEngineWiringTest {
     fun unknownOrMissingStorageKeepsTheValidatedTextureDefault() {
         assertEquals(BackdropBlurEngine.TEXTURE, BackdropBlurEngine.fromStorage(null))
         assertEquals(BackdropBlurEngine.TEXTURE, BackdropBlurEngine.fromStorage("unknown"))
-        assertEquals(
-            BackdropBlurEngine.PLATFORM,
-            BackdropBlurEngine.fromStorage(BackdropBlurEngine.PLATFORM.storageValue)
-        )
+        BackdropBlurEngine.entries.forEach { engine ->
+            assertEquals(engine, BackdropBlurEngine.fromStorage(engine.storageValue))
+        }
     }
 
     @Test
@@ -41,6 +40,44 @@ class BlurEngineWiringTest {
         assertTrue(blur.contains("BackdropBlurEngine.PLATFORM -> platformBlurEffect"))
         assertTrue(blur.contains("AndroidRenderEffect.createBlurEffect("))
         assertTrue(blur.contains("Shader.TileMode.CLAMP"))
+        assertTrue(blur.contains("this.hazeSource(state = requireNotNull(hazeState), zIndex = layer)"))
+        assertTrue(blur.contains("HazeSourceSelection.All.where"))
+        assertTrue(blur.contains("BackdropBlurEngine.HAZE_BLUR ->"))
+        assertTrue(blur.contains("this.hazeBlur(input = input, style = style)"))
+        assertTrue(blur.contains("BackdropBlurEngine.LIQUID_GLASS ->"))
+        assertTrue(blur.contains("this.hazeGlass(input = input, style = style)"))
+    }
+
+    @Test
+    fun hazeCoreBlurAndGlassStayOnOneCatalogVersion() {
+        val repository = main.parentFile.parentFile.parentFile
+        val catalog = File(repository, "gradle/libs.versions.toml").readText()
+        val build = File(repository, "app/build.gradle.kts").readText()
+
+        assertTrue(catalog.contains("haze = \"2.1.0\""))
+        listOf("haze-core", "haze-blur", "haze-glass").forEach { alias ->
+            assertTrue("$alias must share the Haze version", catalog.contains("$alias ="))
+        }
+        listOf("core", "blur", "glass").forEach { module ->
+            assertTrue("Haze $module must be packaged", build.contains("libs.haze.$module"))
+        }
+    }
+
+    @Test
+    fun everySettingsTranslationNamesBothHazeEngines() {
+        val resourceDirectories = File(main, "res").listFiles()
+            .orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("values") }
+        resourceDirectories.forEach { directory ->
+            val strings = File(directory, "strings_settings.xml")
+            if (!strings.isFile) return@forEach
+            val text = strings.readText()
+            assertTrue("${directory.name} misses Haze Blur", text.contains("settings_blur_engine_haze_blur"))
+            assertTrue(
+                "${directory.name} misses Liquid Glass",
+                text.contains("settings_blur_engine_liquid_glass")
+            )
+        }
     }
 
     @Test
@@ -56,6 +93,8 @@ class BlurEngineWiringTest {
         }
         assertTrue(sheet.contains("ExpressiveSettingsActionSheet("))
         assertTrue(sheet.contains("BackdropBlurEngine.entries"))
+        assertTrue(sheet.contains("BackdropBlurEngine.HAZE_BLUR"))
+        assertTrue(sheet.contains("BackdropBlurEngine.LIQUID_GLASS"))
         assertTrue(sheet.contains("GroupedRowCard(position = RowPosition.SINGLE)"))
     }
 }

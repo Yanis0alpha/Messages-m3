@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">반투명 표면이 뒤의 콘텐츠를 흐리게 하는 방식을 선택하세요</string>
     <string name="settings_blur_engine_texture">텍스처 — 권장</string>
     <string name="settings_blur_engine_platform">Android 네이티브 — 실험적</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — 실험적</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — 실험적</string>
     <string name="settings_card_opacity_title">설정 카드 불투명도</string>
     <string name="settings_category_appearance">디자인</string>
     <string name="settings_category_organization">정리</string>

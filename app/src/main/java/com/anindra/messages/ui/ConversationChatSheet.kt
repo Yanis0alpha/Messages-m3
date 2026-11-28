@@ -108,7 +108,8 @@ internal fun ConversationChatSheet(
                     .dynamicBackdropEffect(
                         ChatSheetLayout.BACKGROUND_BLUR_RADIUS,
                         DynamicBackdropLayer.SHEET,
-                        followMotion = true
+                        followMotion = true,
+                        shape = sheetShape
                     )
                     .onGloballyPositioned { coordinates ->
                         val top = coordinates.positionInWindow().y.roundToInt()

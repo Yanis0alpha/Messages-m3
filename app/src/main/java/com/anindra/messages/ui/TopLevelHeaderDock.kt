@@ -141,7 +141,8 @@ internal fun TopLevelHeaderDock(
                 .dynamicBackdropEffect(
                     25.dp,
                     DynamicBackdropLayer.HEADER,
-                    followMotion = true
+                    followMotion = true,
+                    shape = dockShape
                 )
         ) {
             Box(

@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">روش تار کردن محتوای پشت سطوح نیمه‌شفاف را انتخاب کنید</string>
     <string name="settings_blur_engine_texture">بافتی — پیشنهادی</string>
     <string name="settings_blur_engine_platform">بومی اندروید — آزمایشی</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — آزمایشی</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — آزمایشی</string>
     <string name="settings_card_opacity_title">کدری کارت‌های تنظیمات</string>
     <string name="settings_category_appearance">ظاهر</string>
     <string name="settings_category_organization">سازمان‌دهی</string>

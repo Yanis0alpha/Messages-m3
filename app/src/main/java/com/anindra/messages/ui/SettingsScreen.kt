@@ -1233,7 +1233,7 @@ internal fun SettingsExpressiveBackdrop(registerAsSource: Boolean = true) {
     }
 }
 
-/** One full-screen Gaussian pass reused by every moving Settings card. */
+/** One full-screen backdrop pass reused by every moving Settings card. */
 @Composable
 internal fun SettingsBlurredBackdropSource() {
     if (!LocalSettingsCardBlurEnabled.current) return
@@ -1244,7 +1244,8 @@ internal fun SettingsBlurredBackdropSource() {
             .dynamicBackdropEffect(
                 blurRadius = 25.dp,
                 layer = DynamicBackdropLayer.SETTINGS_BLURRED_BACKGROUND,
-                followMotion = false
+                followMotion = false,
+                shape = RoundedCornerShape(0.dp)
             )
     )
 }

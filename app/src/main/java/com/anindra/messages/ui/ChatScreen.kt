@@ -3037,7 +3037,8 @@ private fun ChatFabMenuItem(
                 .dynamicBackdropEffect(
                     25.dp,
                     DynamicBackdropLayer.SHEET_FLOATING_CONTENT,
-                    followMotion = true
+                    followMotion = true,
+                    shape = CircleShape
                 )
         ) {
             Box(

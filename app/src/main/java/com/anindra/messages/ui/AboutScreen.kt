@@ -92,14 +92,15 @@ internal object AboutLinks {
     const val ISSUE_URL_LIMIT = 2000
 
     /**
-     * Shown in the licences dialog, grouped by licence: four libraries under one
-     * Apache heading read better than the same licence name repeated four
-     * times. Library and licence names stay untranslated, like SMS and PIN.
+     * Shown in the licences dialog, grouped by licence: several libraries under one
+     * Apache heading read better than repeating the same licence for each one.
+     * Library and licence names stay untranslated, like SMS and PIN.
      */
     val LICENCES: Map<String, List<String>> = linkedMapOf(
         "Apache License 2.0" to listOf(
             "AndroidX / Jetpack Compose",
             "Coil",
+            "Haze",
             "libphonenumber",
             "Kotlin coroutines"
         )

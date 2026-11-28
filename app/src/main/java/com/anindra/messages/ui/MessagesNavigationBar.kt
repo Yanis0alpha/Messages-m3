@@ -119,7 +119,8 @@ internal fun MessagesNavigationBar(
                     .dynamicBackdropEffect(
                         25.dp,
                         DynamicBackdropLayer.NAVIGATION,
-                        followMotion = true
+                        followMotion = true,
+                        shape = barShape
                     )
             ) {
                 Box(

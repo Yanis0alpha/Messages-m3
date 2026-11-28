@@ -24,6 +24,8 @@ import com.anindra.messages.data.BackdropBlurEngine
 internal fun blurEngineLabelResource(engine: BackdropBlurEngine): Int = when (engine) {
     BackdropBlurEngine.TEXTURE -> R.string.settings_blur_engine_texture
     BackdropBlurEngine.PLATFORM -> R.string.settings_blur_engine_platform
+    BackdropBlurEngine.HAZE_BLUR -> R.string.settings_blur_engine_haze_blur
+    BackdropBlurEngine.LIQUID_GLASS -> R.string.settings_blur_engine_liquid_glass
 }
 
 /** Chooses the app-wide pipeline while keeping the validated texture engine as default. */

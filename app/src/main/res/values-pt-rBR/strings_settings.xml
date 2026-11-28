@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">Escolha como as superfícies translúcidas desfocam o conteúdo atrás delas</string>
     <string name="settings_blur_engine_texture">Textura — recomendado</string>
     <string name="settings_blur_engine_platform">Nativo do Android — experimental</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — experimental</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — experimental</string>
     <string name="settings_card_opacity_title">Opacidade dos cartões de Configurações</string>
     <string name="settings_category_appearance">Aparência</string>
     <string name="settings_category_organization">Organização</string>

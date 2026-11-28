@@ -80,6 +80,8 @@
     <string name="settings_blur_engine_subtitle">चुनें कि पारभासी सतहें अपने पीछे की सामग्री को कैसे धुंधला करें</string>
     <string name="settings_blur_engine_texture">टेक्सचर — अनुशंसित</string>
     <string name="settings_blur_engine_platform">Android नेटिव — प्रायोगिक</string>
+    <string name="settings_blur_engine_haze_blur">Haze Blur — प्रायोगिक</string>
+    <string name="settings_blur_engine_liquid_glass">Liquid Glass — प्रायोगिक</string>
     <string name="settings_card_opacity_title">सेटिंग कार्ड अपारदर्शिता</string>
     <string name="settings_category_appearance">रूप-रंग</string>
     <string name="settings_category_organization">संगठन</string>

@@ -1098,7 +1098,8 @@ fun ConversationsScreen(
                     .dynamicBackdropEffect(
                         25.dp,
                         DynamicBackdropLayer.SHEET,
-                        followMotion = true
+                        followMotion = true,
+                        shape = actionSheetShape
                     )
             ) {
                 Box(
