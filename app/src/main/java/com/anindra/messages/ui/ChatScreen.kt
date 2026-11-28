@@ -3361,6 +3361,9 @@ private fun ChatInWindowMenuOverlay(
         val layoutDirection = LocalLayoutDirection.current
         val dismissInteraction = remember { MutableInteractionSource() }
         val menuScrollState = rememberScrollState()
+        val reduceMotion = LocalReduceMotion.current
+        var menuVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { menuVisible = true }
         DynamicBackdropMotionTracker { menuScrollState.value }
 
         val menuTop = if (anchorEnd.y > 0) {
@@ -3396,26 +3399,37 @@ private fun ChatInWindowMenuOverlay(
                 .offset(y = menuTop)
         ) {
             val menuShape = RoundedCornerShape(20.dp)
-            // Keep the familiar single Material menu card while rendering it in-window. One live
-            // backdrop pass now covers the whole card instead of one pass per floating pill.
-            TranslucentBackdropSurface(
-                shape = menuShape,
-                tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier
-                    .widthIn(min = 220.dp, max = 280.dp)
-                    .heightIn(max = maximumMenuHeight),
-                blurRadius = 25.dp,
-                backdropLayer = DynamicBackdropLayer.SHEET_FLOATING_CONTENT,
-                followMotion = true
+            AnimatedVisibility(
+                visible = menuVisible,
+                enter = fadeIn(
+                    motionTween(reduceMotion, Motion.DURATION_SHORT4)
+                ) + scaleIn(
+                    initialScale = 0.86f,
+                    transformOrigin = TransformOrigin(1f, 0f),
+                    animationSpec = motionSpring(reduceMotion)
+                )
             ) {
-                Column(
+                // Keep one live glass pass around the list. Its secondary Material You tint stays
+                // visibly distinct from the primary-tinted expressive option cards inside it.
+                TranslucentBackdropSurface(
+                    shape = menuShape,
+                    tint = MaterialTheme.colorScheme.secondaryContainer,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(menuScrollState)
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(SettingsLayout.ROW_GAP)
+                        .widthIn(min = 220.dp, max = 280.dp)
+                        .heightIn(max = maximumMenuHeight),
+                    blurRadius = 25.dp,
+                    backdropLayer = DynamicBackdropLayer.SHEET_FLOATING_CONTENT,
+                    followMotion = true
                 ) {
-                    content()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(menuScrollState)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(SettingsLayout.ROW_GAP)
+                    ) {
+                        content()
+                    }
                 }
             }
         }
