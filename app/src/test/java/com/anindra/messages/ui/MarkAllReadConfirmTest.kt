@@ -27,7 +27,7 @@ class MarkAllReadConfirmTest {
 
     /** Source text of the `SettingsRow(` call that carries the "Mark all as read" title. */
     private fun rowBlock(src: String): String {
-        val at = src.indexOf("R.string.settings_mark_read_title")
+        val at = src.indexOf("stringResource(R.string.settings_mark_read_title)")
         assertTrue("the Mark all as read row is missing", at > 0)
         val start = src.lastIndexOf("SettingsRow(", at)
         return balancedBlock(src, start, '(', ')')

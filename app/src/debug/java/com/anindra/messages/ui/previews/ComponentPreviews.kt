@@ -41,6 +41,10 @@ import com.anindra.messages.ui.BubblePosition
 import com.anindra.messages.ui.ChatBubble
 import com.anindra.messages.ui.ConversationChatSheet
 import com.anindra.messages.ui.DialogText
+import com.anindra.messages.ui.ExpressiveSettingsActionSheet
+import com.anindra.messages.ui.ExpressiveSheetAction
+import com.anindra.messages.ui.ExpressiveSheetActionGroup
+import com.anindra.messages.ui.ExpressiveSheetActionStyle
 import com.anindra.messages.ui.DynamicBackdropBlur
 import com.anindra.messages.ui.DynamicBackdropHost
 import com.anindra.messages.ui.DynamicBackdropLayer
@@ -989,5 +993,45 @@ private fun ScheduleDialogPreview() {
 private fun LocationDialogPreview() {
     MessagesTheme(mode = "system") {
         LocationDialog(onDismiss = {}, onSend = {})
+    }
+}
+
+
+@PreviewLightDark
+@Preview(name = "Settings action group", showBackground = true, widthDp = 380)
+@Composable
+private fun SettingsActionGroupPreview() {
+    Stage {
+        ExpressiveSheetActionGroup(
+            actions = listOf(
+                ExpressiveSheetAction(
+                    label = "Cancel",
+                    onClick = {},
+                    style = ExpressiveSheetActionStyle.SECONDARY
+                ),
+                ExpressiveSheetAction(label = "Save", onClick = {})
+            )
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Settings action sheet", showBackground = true, widthDp = 380)
+@Composable
+private fun SettingsActionSheetPreview() {
+    MessagesTheme(mode = "system") {
+        ExpressiveSettingsActionSheet(
+            title = "Choose a theme",
+            supportingText = "Select the appearance used throughout the app.",
+            onDismissRequest = {},
+            actions = listOf(
+                ExpressiveSheetAction(
+                    label = "Cancel",
+                    onClick = {},
+                    style = ExpressiveSheetActionStyle.SECONDARY
+                ),
+                ExpressiveSheetAction(label = "Apply", onClick = {})
+            )
+        )
     }
 }
