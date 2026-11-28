@@ -2564,6 +2564,7 @@ private data class SelectionToolbarAction(
 private fun ConnectedSelectionActionButton(
     index: Int,
     count: Int,
+    groupState: ExpressiveButtonGroupState,
     contentDescription: String,
     onClick: () -> Unit,
     icon: @Composable () -> Unit
@@ -2595,6 +2596,7 @@ private fun ConnectedSelectionActionButton(
         onClick = onClick,
         modifier = Modifier
             .size(ConnectedButtonGroupLayout.HEIGHT)
+            .expressiveButtonGroupItem(groupState, index, pressed)
             .semantics {
                 this.contentDescription = contentDescription
                 role = Role.Button
@@ -2637,6 +2639,7 @@ internal fun MessageSelectionToolbar(
     onLockUnlock: () -> Unit
 ) {
     var overflow by remember { mutableStateOf(false) }
+    val selectionActionGroupState = rememberExpressiveButtonGroupState()
     val actions = buildList {
         if (SelectionToolbar.showCopy(count)) {
             add(
@@ -2746,6 +2749,7 @@ internal fun MessageSelectionToolbar(
                     ConnectedSelectionActionButton(
                         index = index,
                         count = actionCount,
+                        groupState = selectionActionGroupState,
                         contentDescription = action.contentDescription,
                         onClick = action.onClick,
                         icon = action.icon
@@ -2756,6 +2760,7 @@ internal fun MessageSelectionToolbar(
                         ConnectedSelectionActionButton(
                             index = actions.size,
                             count = actionCount,
+                            groupState = selectionActionGroupState,
                             contentDescription = stringResource(R.string.icon_more_options),
                             onClick = { overflow = true }
                         ) {
@@ -3174,6 +3179,11 @@ internal fun ChatTopBar(
             }
         },
         actions = {
+            val splitGroupState = rememberExpressiveButtonGroupState()
+            val leadingInteraction = remember { MutableInteractionSource() }
+            val trailingInteraction = remember { MutableInteractionSource() }
+            val leadingPressed by leadingInteraction.collectIsPressedAsState()
+            val trailingPressed by trailingInteraction.collectIsPressedAsState()
             Box {
                 SplitButtonLayout(
                     leadingButton = {
@@ -3185,7 +3195,14 @@ internal fun ChatTopBar(
                                     )
                                 }
                             },
-                            modifier = Modifier.height(44.dp),
+                            modifier = Modifier
+                                .height(44.dp)
+                                .expressiveButtonGroupItem(
+                                    splitGroupState,
+                                    0,
+                                    leadingPressed
+                                ),
+                            interactionSource = leadingInteraction,
                             contentPadding = PaddingValues(horizontal = 14.dp)
                         ) {
                             Icon(
@@ -3199,7 +3216,14 @@ internal fun ChatTopBar(
                         SplitButtonDefaults.TonalTrailingButton(
                             checked = menuOpen,
                             onCheckedChange = { onMenuToggle() },
-                            modifier = Modifier.height(44.dp),
+                            modifier = Modifier
+                                .height(44.dp)
+                                .expressiveButtonGroupItem(
+                                    splitGroupState,
+                                    1,
+                                    trailingPressed
+                                ),
+                            interactionSource = trailingInteraction,
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
                             Icon(

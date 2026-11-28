@@ -562,6 +562,7 @@ private fun PersistentConversationSheetHandle(
     val reduceMotion = LocalReduceMotion.current
     val enterSpec = motionSpring<Float>(reduceMotion)
     val exitSpec = motionTween<Float>(reduceMotion, Motion.DURATION_SHORT4)
+    val actionGroupState = rememberExpressiveButtonGroupState()
     val handleInteraction = if (handleMode == PersistentConversationHandleMode.ACTIONS) {
         Modifier
     } else {
@@ -609,6 +610,7 @@ private fun PersistentConversationSheetHandle(
                         ) {
                             PersistentSheetActionButton(
                                 index = 0,
+                                groupState = actionGroupState,
                                 label = stringResource(R.string.common_close),
                                 primaryAction = true,
                                 onClick = onClose
@@ -621,6 +623,7 @@ private fun PersistentConversationSheetHandle(
                             }
                             PersistentSheetActionButton(
                                 index = 1,
+                                groupState = actionGroupState,
                                 label = stringResource(R.string.conversation_sheet_minimize),
                                 primaryAction = false,
                                 onClick = onMinimize
@@ -703,6 +706,7 @@ private fun MinimizedConversationPill(title: String, address: String) {
 @Composable
 private fun PersistentSheetActionButton(
     index: Int,
+    groupState: ExpressiveButtonGroupState,
     label: String,
     primaryAction: Boolean,
     onClick: () -> Unit,
@@ -735,7 +739,9 @@ private fun PersistentSheetActionButton(
 
     Surface(
         onClick = onClick,
-        modifier = Modifier.height(ConnectedButtonGroupLayout.HEIGHT),
+        modifier = Modifier
+            .height(ConnectedButtonGroupLayout.HEIGHT)
+            .expressiveButtonGroupItem(groupState, index, pressed),
         shape = RoundedCornerShape(
             topStart = startCorner,
             topEnd = endCorner,

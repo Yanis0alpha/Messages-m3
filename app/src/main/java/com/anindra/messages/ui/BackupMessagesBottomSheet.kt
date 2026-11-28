@@ -1,6 +1,8 @@
 package com.anindra.messages.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +63,11 @@ internal fun BackupMessagesBottomSheet(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val actionGroupState = rememberExpressiveButtonGroupState()
+    val cancelInteraction = remember { MutableInteractionSource() }
+    val saveInteraction = remember { MutableInteractionSource() }
+    val cancelPressed by cancelInteraction.collectIsPressedAsState()
+    val savePressed by saveInteraction.collectIsPressedAsState()
 
     ExpressiveSettingsBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -229,6 +238,7 @@ internal fun BackupMessagesBottomSheet(
             ) {
                 OutlinedButton(
                     onClick = onDismissRequest,
+                    interactionSource = cancelInteraction,
                     shape = RoundedCornerShape(
                         topStart = 28.dp,
                         bottomStart = 28.dp,
@@ -238,11 +248,13 @@ internal fun BackupMessagesBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
+                        .expressiveButtonGroupItem(actionGroupState, 0, cancelPressed)
                 ) {
                     Text(stringResource(R.string.common_cancel))
                 }
                 Button(
                     onClick = onSave,
+                    interactionSource = saveInteraction,
                     shape = RoundedCornerShape(
                         topStart = 8.dp,
                         bottomStart = 8.dp,
@@ -252,6 +264,7 @@ internal fun BackupMessagesBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
+                        .expressiveButtonGroupItem(actionGroupState, 1, savePressed)
                 ) {
                     Text(stringResource(R.string.settings_save))
                 }

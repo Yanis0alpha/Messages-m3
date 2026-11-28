@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -410,6 +412,7 @@ internal fun AddCategoryRuleForm(
     var kind by remember { mutableStateOf(RuleKind.KEYWORD) }
     var category by remember { mutableStateOf(InboxCategory.SPAM) }
     val formScroll = rememberScrollState()
+    val kindGroupState = rememberExpressiveButtonGroupState()
 
     Column(
         Modifier
@@ -430,13 +433,21 @@ internal fun AddCategoryRuleForm(
         }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             RuleKind.entries.forEachIndexed { index, candidate ->
+                val interactionSource = remember(candidate) { MutableInteractionSource() }
+                val pressed by interactionSource.collectIsPressedAsState()
                 SegmentedButton(
                     selected = kind == candidate,
                     onClick = { kind = candidate },
                     shape = SegmentedButtonDefaults.itemShape(
                         index = index,
                         count = RuleKind.entries.size
-                    )
+                    ),
+                    modifier = Modifier.expressiveButtonGroupItem(
+                        kindGroupState,
+                        index,
+                        pressed
+                    ),
+                    interactionSource = interactionSource
                 ) {
                     Text(
                         stringResource(

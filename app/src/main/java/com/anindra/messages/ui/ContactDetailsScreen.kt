@@ -6,8 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -181,6 +184,7 @@ onBack: () -> Unit,
     }
 
     BackHandler(onBack = onBack)
+    val detailActionGroupState = rememberExpressiveButtonGroupState()
 
     Scaffold(
         topBar = {
@@ -347,6 +351,8 @@ onBack: () -> Unit,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DetailActionButton(
+                            index = 0,
+                            groupState = detailActionGroupState,
                             icon = Icons.Rounded.Call,
                             label = stringResource(R.string.action_call),
                             onClick = {
@@ -361,6 +367,8 @@ onBack: () -> Unit,
                         // exists, so there is nothing to add.
                         if (contactsLoaded && savedContact != null) {
                             DetailActionButton(
+                                index = 1,
+                                groupState = detailActionGroupState,
                                 icon = Icons.Rounded.Person,
                                 label = stringResource(R.string.action_info),
                                 onClick = {
@@ -371,6 +379,8 @@ onBack: () -> Unit,
                             )
                         } else {
                             DetailActionButton(
+                                index = 1,
+                                groupState = detailActionGroupState,
                                 // Same plain profile icon as the saved case: only the
                                 // label says whether this adds or opens the contact.
                                 icon = Icons.Rounded.Person,
@@ -565,13 +575,23 @@ onBack: () -> Unit,
 
 @Composable
 internal fun DetailActionButton(
+    index: Int,
+    groupState: ExpressiveButtonGroupState,
     icon: ImageVector,
     label: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier
+            .expressiveButtonGroupItem(groupState, index, pressed)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
     ) {
         Box(
             Modifier

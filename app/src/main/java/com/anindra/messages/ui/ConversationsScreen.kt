@@ -23,6 +23,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -2034,6 +2036,7 @@ internal fun InboxCategoryChips(
     selected: InboxCategory?,
     onSelect: (InboxCategory?) -> Unit
 ) {
+    val groupState = rememberExpressiveButtonGroupState()
     val options = buildList<Pair<InboxCategory?, String>> {
         add(null to stringResource(R.string.inbox_category_all))
         InboxCategory.entries.forEach { category ->
@@ -2055,6 +2058,7 @@ internal fun InboxCategoryChips(
                 selected = isSelected,
                 index = index,
                 count = options.size,
+                groupState = groupState,
                 onClick = {
                     onSelect(if (isSelected && category != null) null else category)
                 }
@@ -2077,16 +2081,23 @@ internal fun InboxCategoryChip(
     selected: Boolean,
     index: Int = 0,
     count: Int = 1,
+    groupState: ExpressiveButtonGroupState,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     val reduceMotion = LocalReduceMotion.current
     val startCorner by animateDpAsState(
-        targetValue = ConnectedButtonGroupLayout.startCorner(index, count, selected),
+        targetValue = ConnectedButtonGroupLayout.startCorner(
+            index, count, selected, pressed = pressed
+        ),
         animationSpec = motionSpring(reduceMotion),
         label = "inboxCategoryStartCorner"
     )
     val endCorner by animateDpAsState(
-        targetValue = ConnectedButtonGroupLayout.endCorner(index, count, selected),
+        targetValue = ConnectedButtonGroupLayout.endCorner(
+            index, count, selected, pressed = pressed
+        ),
         animationSpec = motionSpring(reduceMotion),
         label = "inboxCategoryEndCorner"
     )
@@ -2097,7 +2108,8 @@ internal fun InboxCategoryChip(
         modifier = Modifier
             .height(ConnectedButtonGroupLayout.HEIGHT)
             .widthIn(min = ConnectedButtonGroupLayout.MIN_WIDTH)
-            .zIndex(if (selected) 1f else 0f)
+            .expressiveButtonGroupItem(groupState, index, pressed)
+            .zIndex(if (selected || pressed) 1f else 0f)
             .semantics { role = Role.RadioButton },
         shape = RoundedCornerShape(
             topStart = startCorner,
@@ -2110,7 +2122,8 @@ internal fun InboxCategoryChip(
             colors.onSecondaryContainer
         } else {
             colors.onSurfaceVariant
-        }
+        },
+        interactionSource = interactionSource
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -2124,6 +2137,7 @@ internal fun InboxCategoryChip(
 /** Search scopes use the same expressive connected buttons as inbox categories. */
 @Composable
 internal fun SearchScopeChips(selected: SearchScope, onSelect: (SearchScope) -> Unit) {
+    val groupState = rememberExpressiveButtonGroupState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2138,6 +2152,7 @@ internal fun SearchScopeChips(selected: SearchScope, onSelect: (SearchScope) -> 
                 selected = scope == selected,
                 index = index,
                 count = SearchScope.entries.size,
+                groupState = groupState,
                 onClick = { onSelect(scope) }
             )
         }
