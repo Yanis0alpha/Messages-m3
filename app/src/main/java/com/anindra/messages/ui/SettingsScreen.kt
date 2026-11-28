@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
@@ -56,7 +55,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -95,8 +93,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.AppViewModel
 import com.anindra.messages.data.SettingsStore
@@ -186,6 +182,10 @@ fun SettingsScreen(
     var settingsCardBlurEnabled by remember(revision) {
         mutableStateOf(vm.settings.settingsCardBlurEnabled)
     }
+    var backdropBlurEngine by remember(revision) {
+        mutableStateOf(vm.settings.backdropBlurEngine)
+    }
+    var blurEngineDialog by remember { mutableStateOf(false) }
     var settingsCardOpacity by remember(revision) {
         mutableIntStateOf(vm.settings.settingsCardOpacityPercent)
     }
@@ -316,6 +316,7 @@ fun SettingsScreen(
         R.string.settings_theme_title,
         R.string.settings_translucent_surface_opacity_title,
         R.string.settings_card_blur_title,
+        R.string.settings_blur_engine_title,
         R.string.settings_card_opacity_title,
         R.string.settings_pin_sim_card,
         R.string.settings_inbox_title,
@@ -517,6 +518,13 @@ fun SettingsScreen(
                         settingsCardBlurEnabled = enabled
                         vm.settings.settingsCardBlurEnabled = enabled
                     }
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_blur_engine_title),
+                    subtitle = stringResource(blurEngineLabelResource(backdropBlurEngine)),
+                    icon = Icons.Rounded.Tune,
+                    onClick = { blurEngineDialog = true }
                 )
                 val cardOpacityTitle = stringResource(R.string.settings_card_opacity_title)
                 val cardOpacityValue = stringResource(
@@ -770,6 +778,18 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (blurEngineDialog) {
+        BlurEngineActionSheet(
+            current = backdropBlurEngine,
+            onApply = { engine ->
+                backdropBlurEngine = engine
+                vm.settings.backdropBlurEngine = engine
+                blurEngineDialog = false
+            },
+            onDismissRequest = { blurEngineDialog = false }
+        )
     }
 
     if (markReadDialog) {
@@ -1056,19 +1076,13 @@ fun SettingsScreen(
             ) {
                 GroupedRowCard(position = RowPosition.SINGLE) {
                     Column(Modifier.padding(16.dp)) {
-                        OutlinedTextField(
+                        ExpressivePinField(
                             value = pinInput,
                             onValueChange = { new ->
                                 if (new.length <= 16 && new.all { it.isDigit() }) pinInput = new
                             },
-                            label = { Text(stringResource(R.string.settings_pin_enter)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.NumberPassword
-                            ),
-                            visualTransformation = PasswordVisualTransformation(),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            label = stringResource(R.string.settings_pin_enter),
+                            isError = pinError != null
                         )
                         if (pinError != null) {
                             Spacer(Modifier.height(8.dp))

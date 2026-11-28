@@ -76,6 +76,10 @@
     <string name="settings_translucent_surface_opacity_value">%1$d%%</string>
     <string name="settings_card_blur_title">Desfoque dos cartões de Configurações</string>
     <string name="settings_card_blur_subtitle">Desfoca o fundo expressivo atrás dos cartões coloridos</string>
+    <string name="settings_blur_engine_title">Mecanismo de desfoque</string>
+    <string name="settings_blur_engine_subtitle">Escolha como as superfícies translúcidas desfocam o conteúdo atrás delas</string>
+    <string name="settings_blur_engine_texture">Textura — recomendado</string>
+    <string name="settings_blur_engine_platform">Nativo do Android — experimental</string>
     <string name="settings_card_opacity_title">Opacidade dos cartões de Configurações</string>
     <string name="settings_category_appearance">Aparência</string>
     <string name="settings_category_organization">Organização</string>

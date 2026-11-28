@@ -76,6 +76,10 @@
     <string name="settings_translucent_surface_opacity_value">%1$d%%</string>
     <string name="settings_card_blur_title">Desenfoque de las tarjetas de Ajustes</string>
     <string name="settings_card_blur_subtitle">Desenfoca el fondo expresivo detrás de las tarjetas de colores</string>
+    <string name="settings_blur_engine_title">Motor de desenfoque</string>
+    <string name="settings_blur_engine_subtitle">Elige cómo las superficies translúcidas desenfocan el contenido detrás de ellas</string>
+    <string name="settings_blur_engine_texture">Textura — recomendado</string>
+    <string name="settings_blur_engine_platform">Nativo de Android — experimental</string>
     <string name="settings_card_opacity_title">Opacidad de las tarjetas de Ajustes</string>
     <string name="settings_category_appearance">Apariencia</string>
     <string name="settings_category_organization">Organización</string>

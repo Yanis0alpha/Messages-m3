@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.anindra.messages.data.BackdropBlurEngine
 import com.anindra.messages.data.Message
 import com.anindra.messages.data.ReplySuggestion
 import com.anindra.messages.ui.LocationDialog
@@ -37,10 +38,12 @@ import com.anindra.messages.data.DatabaseCompatibility
 import com.anindra.messages.ui.AttachAction
 import com.anindra.messages.ui.AttachmentCarousel
 import com.anindra.messages.ui.AttachmentCarouselItem
+import com.anindra.messages.ui.BlurEngineActionSheet
 import com.anindra.messages.ui.BubblePosition
 import com.anindra.messages.ui.ChatBubble
 import com.anindra.messages.ui.ConversationChatSheet
 import com.anindra.messages.ui.DialogText
+import com.anindra.messages.ui.ExpressivePinField
 import com.anindra.messages.ui.ExpressiveSettingsActionSheet
 import com.anindra.messages.ui.ExpressiveSheetAction
 import com.anindra.messages.ui.ExpressiveSheetActionGroup
@@ -1032,6 +1035,33 @@ private fun SettingsActionSheetPreview() {
                 ),
                 ExpressiveSheetAction(label = "Apply", onClick = {})
             )
+        )
+    }
+}
+
+
+@PreviewLightDark
+@Preview(name = "Expressive PIN", showBackground = true, widthDp = 380)
+@Composable
+private fun ExpressivePinPreview() {
+    Stage {
+        ExpressivePinField(
+            value = "123456",
+            onValueChange = {},
+            label = "PIN"
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Blur engine sheet", showBackground = true, widthDp = 380)
+@Composable
+private fun BlurEngineActionSheetPreview() {
+    MessagesTheme(mode = "system") {
+        BlurEngineActionSheet(
+            current = BackdropBlurEngine.TEXTURE,
+            onApply = {},
+            onDismissRequest = {}
         )
     }
 }

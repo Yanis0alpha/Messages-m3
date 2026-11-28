@@ -76,6 +76,10 @@
     <string name="settings_translucent_surface_opacity_value">%1$d%%</string>
     <string name="settings_card_blur_title">Flou des cartes Paramètres</string>
     <string name="settings_card_blur_subtitle">Flouter l’arrière-plan expressif derrière les cartes colorées des Paramètres</string>
+    <string name="settings_blur_engine_title">Moteur de flou</string>
+    <string name="settings_blur_engine_subtitle">Choisissez comment les surfaces translucides floutent le contenu derrière elles</string>
+    <string name="settings_blur_engine_texture">Texture — recommandé</string>
+    <string name="settings_blur_engine_platform">Natif Android — expérimental</string>
     <string name="settings_card_opacity_title">Opacité des cartes Paramètres</string>
     <string name="settings_category_appearance">Apparence</string>
     <string name="settings_category_organization">Organisation</string>

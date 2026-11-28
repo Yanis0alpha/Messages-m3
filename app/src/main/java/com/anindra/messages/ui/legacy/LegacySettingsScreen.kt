@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -58,8 +57,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.AppViewModel
 import com.anindra.messages.data.SettingsStore
@@ -86,11 +83,14 @@ import androidx.compose.animation.animateColorAsState
 import com.anindra.messages.ui.SettingsSearch
 import com.anindra.messages.ui.SettingsLayout
 import com.anindra.messages.ui.BackupMessagesBottomSheet
+import com.anindra.messages.ui.BlurEngineActionSheet
+import com.anindra.messages.ui.ExpressivePinField
 import com.anindra.messages.ui.ExpressiveSettingsActionSheet
 import com.anindra.messages.ui.ExpressiveSheetAction
 import com.anindra.messages.ui.ExpressiveSheetActionStyle
 import com.anindra.messages.ui.GroupedRowCard
 import com.anindra.messages.ui.RowPosition
+import com.anindra.messages.ui.blurEngineLabelResource
 import com.anindra.messages.ui.cancelSheetAction
 
 private enum class PinDialogMode { SET, ENTER }
@@ -120,6 +120,10 @@ fun SettingsScreen(
     val revision by vm.settings.revision.collectAsState()
 
     var themeDialog by remember { mutableStateOf(false) }
+    var blurEngineDialog by remember { mutableStateOf(false) }
+    var backdropBlurEngine by remember(revision) {
+        mutableStateOf(vm.settings.backdropBlurEngine)
+    }
     var calendarDialog by remember { mutableStateOf(false) }
     var markReadDialog by remember { mutableStateOf(false) }
     var notifications by remember(revision) { mutableStateOf(vm.settings.notificationsEnabled) }
@@ -402,6 +406,11 @@ fun SettingsScreen(
                     onClick = { themeDialog = true }
                 )
                 SettingsRow(
+                    title = stringResource(R.string.settings_blur_engine_title),
+                    subtitle = stringResource(blurEngineLabelResource(backdropBlurEngine)),
+                    onClick = { blurEngineDialog = true }
+                )
+                SettingsRow(
                     title = stringResource(R.string.settings_calendar_title),
                     subtitle = calendarLabel(
                         vm.settings.calendarChoice,
@@ -642,6 +651,18 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (blurEngineDialog) {
+        BlurEngineActionSheet(
+            current = backdropBlurEngine,
+            onApply = { engine ->
+                backdropBlurEngine = engine
+                vm.settings.backdropBlurEngine = engine
+                blurEngineDialog = false
+            },
+            onDismissRequest = { blurEngineDialog = false }
+        )
     }
 
     if (markReadDialog) {
@@ -958,21 +979,15 @@ fun SettingsScreen(
             ) {
                 GroupedRowCard(position = RowPosition.SINGLE) {
                     Column(Modifier.padding(16.dp)) {
-                        OutlinedTextField(
+                        ExpressivePinField(
                             value = pinInput,
                             onValueChange = { new ->
                                 if (new.length <= 16 && new.all { it.isDigit() }) {
                                     pinInput = new
                                 }
                             },
-                            label = { Text(stringResource(R.string.settings_pin_enter)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.NumberPassword
-                            ),
-                            visualTransformation = PasswordVisualTransformation(),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            label = stringResource(R.string.settings_pin_enter),
+                            isError = pinError != null
                         )
                         if (pinError != null) {
                             Spacer(Modifier.height(8.dp))

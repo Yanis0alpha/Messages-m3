@@ -57,6 +57,7 @@ class SettingsStore(context: Context) {
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_TRANSLUCENT_SURFACE_OPACITY = "translucent_surface_opacity_percent"
         const val KEY_SETTINGS_CARD_BLUR = "settings_card_blur_enabled"
+        const val KEY_BACKDROP_BLUR_ENGINE = "backdrop_blur_engine"
         const val KEY_SETTINGS_CARD_OPACITY = "settings_card_opacity_percent"
         const val KEY_CALENDAR = "calendar_system"
         const val KEY_NOTIFICATIONS = "notifications_enabled"
@@ -207,6 +208,15 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_SETTINGS_CARD_BLUR, true)
         set(v) {
             prefs.edit().putBoolean(KEY_SETTINGS_CARD_BLUR, v).apply()
+            _revision.value++
+        }
+
+    var backdropBlurEngine: BackdropBlurEngine
+        get() = BackdropBlurEngine.fromStorage(
+            prefs.getString(KEY_BACKDROP_BLUR_ENGINE, BackdropBlurEngine.TEXTURE.storageValue)
+        )
+        set(v) {
+            prefs.edit().putString(KEY_BACKDROP_BLUR_ENGINE, v.storageValue).apply()
             _revision.value++
         }
 

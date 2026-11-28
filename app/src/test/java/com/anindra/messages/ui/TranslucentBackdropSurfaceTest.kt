@@ -93,7 +93,7 @@ class TranslucentBackdropSurfaceTest {
         assertTrue(backupSheet.contains("GroupedRowCard(position = RowPosition.FIRST)"))
         assertTrue(backupSheet.contains("GroupedRowCard(position = RowPosition.MIDDLE)"))
         assertTrue(backupSheet.contains("GroupedRowCard(position = RowPosition.LAST)"))
-        assertTrue(backupSheet.contains("OutlinedTextField("))
+        assertTrue(backupSheet.contains("ExpressivePinField("))
         assertTrue(backupSheet.contains("ExpressiveSwitch("))
         assertTrue(backupSheet.contains("ExpressiveSheetActionGroup("))
         assertTrue(backupSheet.contains("cancelSheetAction(onDismissRequest)"))

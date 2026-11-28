@@ -1,5 +1,7 @@
 package com.anindra.messages.ui
 
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Shader
 import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,15 +25,19 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anindra.messages.data.BackdropBlurEngine
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.effect
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -167,6 +173,11 @@ private class RegisteredBackdrop(
 
 private val LocalDynamicBackdropGraph = staticCompositionLocalOf<DynamicBackdropGraph?> { null }
 
+/** Texture is the validated default; Platform is an opt-in full-resolution comparison engine. */
+internal val LocalBackdropBlurEngine = staticCompositionLocalOf {
+    BackdropBlurEngine.TEXTURE
+}
+
 /** One shared, hardware-accelerated LayerBackdrop graph for all glass surfaces. */
 @Composable
 internal fun DynamicBackdropHost(content: @Composable () -> Unit) {
@@ -258,7 +269,7 @@ internal fun Modifier.dynamicBackdropSource(
     refreshed.layerBackdrop(backdrop)
 }
 
-/** Samples every lower recorded layer with BakaSU Manager's adaptive texture-blur pipeline. */
+/** Samples every lower layer with the app-wide texture or opt-in platform blur engine. */
 internal fun Modifier.dynamicBackdropEffect(
     blurRadius: Dp = 25.dp,
     layer: Float = DynamicBackdropLayer.CONTENT,
@@ -267,6 +278,20 @@ internal fun Modifier.dynamicBackdropEffect(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@composed this
     val graph = LocalDynamicBackdropGraph.current ?: return@composed this
     val backdrop = remember(graph, layer) { graph.backdropBelow(layer) }
+    val blurEngine = LocalBackdropBlurEngine.current
+    val density = LocalDensity.current
+    val blurRadiusPx = with(density) { blurRadius.toPx() }
+    val platformBlurEffect = remember(blurEngine, blurRadiusPx) {
+        if (blurEngine == BackdropBlurEngine.PLATFORM && blurRadiusPx > 0f) {
+            AndroidRenderEffect.createBlurEffect(
+                blurRadiusPx,
+                blurRadiusPx,
+                Shader.TileMode.CLAMP
+            ).asComposeRenderEffect()
+        } else {
+            null
+        }
+    }
     drawBackdrop(
         backdrop = backdrop,
         shape = { RectangleShape },
@@ -278,11 +303,17 @@ internal fun Modifier.dynamicBackdropEffect(
             // coordinates on the current frame even when an ancestor only transforms the layer.
             if (followMotion) graph.motionFrame
             if (blurRadius.value > 0f) {
-                // Every glass surface, including setup, uses one identical app-wide effect.
-                textureBlurEffect(
-                    blurRadiusX = blurRadius.value,
-                    noiseCoefficient = BlurDefaults.NoiseCoefficient
-                )
+                when (blurEngine) {
+                    BackdropBlurEngine.TEXTURE -> textureBlurEffect(
+                        blurRadiusX = blurRadius.value,
+                        noiseCoefficient = BlurDefaults.NoiseCoefficient
+                    )
+                    BackdropBlurEngine.PLATFORM -> platformBlurEffect?.let { nativeEffect ->
+                        // Native blur stays full-resolution; padding prevents clipped dark edges.
+                        padding = maxOf(padding, blurRadiusPx * 2f)
+                        effect(nativeEffect)
+                    }
+                }
             }
         }
     )

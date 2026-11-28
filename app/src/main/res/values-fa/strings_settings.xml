@@ -76,6 +76,10 @@
     <string name="settings_translucent_surface_opacity_value">%1$d%%</string>
     <string name="settings_card_blur_title">تاری کارت‌های تنظیمات</string>
     <string name="settings_card_blur_subtitle">پس‌زمینهٔ نمایشی پشت کارت‌های رنگی تنظیمات را تار می‌کند</string>
+    <string name="settings_blur_engine_title">موتور تاری</string>
+    <string name="settings_blur_engine_subtitle">روش تار کردن محتوای پشت سطوح نیمه‌شفاف را انتخاب کنید</string>
+    <string name="settings_blur_engine_texture">بافتی — پیشنهادی</string>
+    <string name="settings_blur_engine_platform">بومی اندروید — آزمایشی</string>
     <string name="settings_card_opacity_title">کدری کارت‌های تنظیمات</string>
     <string name="settings_category_appearance">ظاهر</string>
     <string name="settings_category_organization">سازمان‌دهی</string>

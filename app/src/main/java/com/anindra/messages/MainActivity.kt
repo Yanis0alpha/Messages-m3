@@ -109,6 +109,7 @@ import com.anindra.messages.ui.AboutScreen
 import com.anindra.messages.ui.SettingsScreen
 import com.anindra.messages.ui.MessagesNavigationBar
 import com.anindra.messages.ui.LocalTranslucentSurfaceAlpha
+import com.anindra.messages.ui.LocalBackdropBlurEngine
 import com.anindra.messages.ui.LocalSettingsCardAlpha
 import com.anindra.messages.ui.LocalSettingsCardBlurEnabled
 import com.anindra.messages.ui.TopLevelDestination
@@ -1826,6 +1827,10 @@ open class MainActivity : FragmentActivity() {
             font = vm.fontFamily,
             a11y = vm.a11y,
         ) {
+                val settingsRevision by vm.settings.revision.collectAsState()
+                val backdropBlurEngine = settingsRevision.let {
+                    vm.settings.backdropBlurEngine
+                }
                 var onboardingCompleted by remember {
                     mutableStateOf(vm.settings.onboardingCompleted)
                 }
@@ -1840,14 +1845,18 @@ open class MainActivity : FragmentActivity() {
                         onboardingCompleted = true
                     }
                     DynamicBackdropHost {
-                        FirstLaunchSetupScreen(
-                            defaultSmsReady = defaultSmsReady,
-                            permissionsReady = permissionsReady,
-                            onRequestDefaultSms = { requestDefaultSmsRole() },
-                            onRequestPermissions = { requestMissingSmsPermissions() },
-                            onComplete = finishOnboarding,
-                            onNotNow = finishOnboarding
-                        )
+                        CompositionLocalProvider(
+                            LocalBackdropBlurEngine provides backdropBlurEngine
+                        ) {
+                            FirstLaunchSetupScreen(
+                                defaultSmsReady = defaultSmsReady,
+                                permissionsReady = permissionsReady,
+                                onRequestDefaultSms = { requestDefaultSmsRole() },
+                                onRequestPermissions = { requestMissingSmsPermissions() },
+                                onComplete = finishOnboarding,
+                                onNotNow = finishOnboarding
+                            )
+                        }
                     }
                     return@MessagesTheme
                 }
@@ -1873,7 +1882,6 @@ open class MainActivity : FragmentActivity() {
                 val aboutScroll = rememberScrollState()
                 val contactDetailsScroll = rememberScrollState()
                 val inboxScroll = rememberScrollState()
-                val settingsRevision by vm.settings.revision.collectAsState()
                 val useNewUi = settingsRevision.let { vm.settings.useNewUi }
                 val translucentSurfaceOpacity = settingsRevision.let {
                     vm.settings.translucentSurfaceOpacityPercent
@@ -2573,6 +2581,7 @@ onOpenAccessibility = { navRoute = "accessibility" },
                 DynamicBackdropHost {
                     CompositionLocalProvider(
                         LocalTranslucentSurfaceAlpha provides translucentSurfaceAlpha,
+                        LocalBackdropBlurEngine provides backdropBlurEngine,
                         LocalSettingsCardBlurEnabled provides settingsCardBlurEnabled,
                         LocalSettingsCardAlpha provides settingsCardAlpha,
                         LocalContentColor provides MaterialTheme.colorScheme.onBackground

@@ -76,6 +76,10 @@
     <string name="settings_translucent_surface_opacity_value">%1$d%%</string>
     <string name="settings_card_blur_title">تمويه بطاقات الإعدادات</string>
     <string name="settings_card_blur_subtitle">تمويه الخلفية التعبيرية خلف بطاقات الإعدادات الملونة</string>
+    <string name="settings_blur_engine_title">محرك التمويه</string>
+    <string name="settings_blur_engine_subtitle">اختر كيفية تمويه الأسطح الشفافة للمحتوى خلفها</string>
+    <string name="settings_blur_engine_texture">نسيجي — موصى به</string>
+    <string name="settings_blur_engine_platform">Android الأصلي — تجريبي</string>
     <string name="settings_card_opacity_title">عتامة بطاقات الإعدادات</string>
     <string name="settings_category_appearance">المظهر</string>
     <string name="settings_category_organization">التنظيم</string>
