@@ -38,6 +38,7 @@ import com.anindra.messages.ui.RuleSection
 import com.anindra.messages.ui.RowPosition
 import com.anindra.messages.ui.InboxCategoryChip
 import com.anindra.messages.ui.InboxCategoryChips
+import com.anindra.messages.ui.rememberExpressiveButtonGroupState
 import com.anindra.messages.ui.SearchScopeChips
 import com.anindra.messages.ui.SheetActionRow
 import com.anindra.messages.ui.StarredHitRow
@@ -315,11 +316,17 @@ private fun RuleSectionPreview() {
 @Preview(name = "Inbox categories", showBackground = true, widthDp = 380)
 @Composable
 private fun InboxCategoryChipsPreview() {
+    val standaloneGroupState = rememberExpressiveButtonGroupState()
     Stage {
         InboxCategoryChips(selected = null, onSelect = {})
         InboxCategoryChips(selected = InboxCategory.TRANSACTIONS, onSelect = {})
         InboxCategoryChips(selected = InboxCategory.OTP, onSelect = {})
-        InboxCategoryChip(label = "Personal", selected = true, onClick = {})
+        InboxCategoryChip(
+            label = "Personal",
+            selected = true,
+            groupState = standaloneGroupState,
+            onClick = {}
+        )
     }
 }
 

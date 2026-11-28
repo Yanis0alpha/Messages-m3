@@ -33,6 +33,7 @@ import com.anindra.messages.ui.ReschedulePicker
 import com.anindra.messages.ui.RowPosition
 import com.anindra.messages.ui.SettingsFooter
 import com.anindra.messages.ui.SettingsScaffold
+import com.anindra.messages.ui.rememberExpressiveButtonGroupState
 import com.anindra.messages.ui.legacy.SettingsSearchResults
 import com.anindra.messages.ui.TrashMessageRow
 import com.anindra.messages.ui.TrashReasonTag
@@ -42,6 +43,7 @@ import com.anindra.messages.ui.TrashRow
 @Preview(name = "Contact detail rows", showBackground = true, widthDp = 380)
 @Composable
 private fun DetailRowsPreview() {
+    val trailingActionState = rememberExpressiveButtonGroupState()
     Stage {
         DetailCardRow(Icons.Rounded.Person, "Priya Raman")
         DetailCardRow(Icons.Rounded.Call, "Call", onClick = {})
@@ -55,7 +57,15 @@ private fun DetailRowsPreview() {
             Icons.AutoMirrored.Rounded.Chat,
             "Send message",
             onClick = {},
-            trailing = { DetailActionButton(Icons.Rounded.Call, "Call", {}) }
+            trailing = {
+                DetailActionButton(
+                    index = 0,
+                    groupState = trailingActionState,
+                    icon = Icons.Rounded.Call,
+                    label = "Call",
+                    onClick = {}
+                )
+            }
         )
     }
 }
@@ -64,11 +74,30 @@ private fun DetailRowsPreview() {
 @Preview(name = "Detail action buttons", showBackground = true, widthDp = 380)
 @Composable
 private fun DetailActionButtonsPreview() {
+    val actionGroupState = rememberExpressiveButtonGroupState()
     Stage {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            DetailActionButton(Icons.Rounded.Call, "Call") {}
-            DetailActionButton(Icons.AutoMirrored.Rounded.Chat, "Message") {}
-            DetailActionButton(Icons.Rounded.DeleteForever, "Delete", onClick = {})
+            DetailActionButton(
+                index = 0,
+                groupState = actionGroupState,
+                icon = Icons.Rounded.Call,
+                label = "Call",
+                onClick = {}
+            )
+            DetailActionButton(
+                index = 1,
+                groupState = actionGroupState,
+                icon = Icons.AutoMirrored.Rounded.Chat,
+                label = "Message",
+                onClick = {}
+            )
+            DetailActionButton(
+                index = 2,
+                groupState = actionGroupState,
+                icon = Icons.Rounded.DeleteForever,
+                label = "Delete",
+                onClick = {}
+            )
         }
     }
 }
