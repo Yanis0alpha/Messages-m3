@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -35,13 +36,17 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.data.BackdropBlurEngine
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeInputSharing
+import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeSourceRetention
 import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -58,6 +63,13 @@ import top.yukonga.miuix.kmp.blur.textureBlurEffect
 
 /** Shared layer ordering for same-frame backdrop composition. */
 private const val HAZE_NOISE_FACTOR = 0.0045f
+
+/** Copies an already processed source into a clipped card without paying for a second blur pass. */
+private val HazeSourceCopyStyle = HazeBlurStyle {
+    blurEnabled(true)
+    blurRadius(0.dp)
+    noiseFactor(0f)
+}
 
 internal object DynamicBackdropLayer {
     const val BACKGROUND = 0f
@@ -195,9 +207,25 @@ internal val LocalBackdropBlurEngine = staticCompositionLocalOf {
 /** Haze shares the same source graph semantics as the existing miuix pipelines. */
 internal val LocalBackdropHazeState = staticCompositionLocalOf<HazeState?> { null }
 
-/** One shared, hardware-accelerated source graph for all translucent surfaces. */
+/**
+ * One shared, hardware-accelerated source graph for all translucent surfaces.
+ *
+ * Changing [engineKey] disposes the complete old renderer tree before attaching the new one. Haze
+ * and miuix keep different native layer types; mutating them in place while a modal sheet is drawing
+ * can leave one frame wired to a disposed layer and crash the render thread.
+ */
 @Composable
-internal fun DynamicBackdropHost(content: @Composable () -> Unit) {
+internal fun DynamicBackdropHost(
+    engineKey: Any? = Unit,
+    content: @Composable () -> Unit
+) {
+    key(engineKey) {
+        DynamicBackdropHostContent(content)
+    }
+}
+
+@Composable
+private fun DynamicBackdropHostContent(content: @Composable () -> Unit) {
     val hazeState = rememberHazeState()
 
     // The miuix dependency's manifest starts at API 33. Haze remains available on Android 10-12,
@@ -232,6 +260,14 @@ internal fun DynamicBackdropMotionTracker(
     settleDelayMillis: Long = 80L,
     position: () -> Any?
 ) {
+    val blurEngine = LocalBackdropBlurEngine.current
+    if (blurEngine == BackdropBlurEngine.HAZE_BLUR ||
+        blurEngine == BackdropBlurEngine.LIQUID_GLASS
+    ) {
+        // Haze owns source/effect geometry invalidation. Driving the miuix frame clock as well
+        // forced every Glass node to redraw continuously during scroll and tanked frame rate.
+        return
+    }
     val graph = LocalDynamicBackdropGraph.current
     val owner = remember(graph) { Any() }
     val currentPosition by rememberUpdatedState(position)
@@ -259,6 +295,7 @@ internal fun DynamicBackdropMotionTracker(
 }
 
 /** Records this layer once for all higher glass surfaces, without root-view bitmap capture. */
+@OptIn(ExperimentalHazeApi::class)
 internal fun Modifier.dynamicBackdropSource(
     layer: Float,
     followMotion: Boolean = false
@@ -269,20 +306,19 @@ internal fun Modifier.dynamicBackdropSource(
         (blurEngine == BackdropBlurEngine.HAZE_BLUR ||
             blurEngine == BackdropBlurEngine.LIQUID_GLASS)
     val sourceModifier = if (usesHaze) {
-        this.hazeSource(state = requireNotNull(hazeState), zIndex = layer)
+        this.hazeSource(
+            state = requireNotNull(hazeState),
+            zIndex = layer,
+            // Lists have several simultaneous consumers. Replay their source once per frame rather
+            // than once per card; Auto stays inactive for a source with only one consumer.
+            inputSharing = HazeInputSharing.Auto
+        )
     } else {
         this
     }
     if (usesHaze) {
-        val graph = LocalDynamicBackdropGraph.current
-        return@composed if (followMotion && graph != null) {
-            sourceModifier.drawWithContent {
-                graph.motionFrame
-                drawContent()
-            }
-        } else {
-            sourceModifier
-        }
+        // Haze tracks captured-source geometry itself; the miuix frame tick only adds duplicate work.
+        return@composed sourceModifier
     }
 
     // miuix-blur uses Android RuntimeShader, just as BakaSU Manager does.
@@ -350,39 +386,56 @@ internal fun Modifier.dynamicBackdropEffect(
         val roundedShape = shape as? RoundedCornerShape
         val hazeModifier = when (blurEngine) {
             BackdropBlurEngine.HAZE_BLUR -> {
-                if (blurRadius.value <= 0f) {
-                    this
-                } else {
-                    val style = remember(blurRadius) {
-                        HazeBlurStyle {
-                            blurRadius(blurRadius)
-                            noiseFactor(HAZE_NOISE_FACTOR)
-                        }
+                val style = remember(blurRadius) {
+                    HazeBlurStyle {
+                        // A zero-radius effect still copies the pre-blurred Settings source into
+                        // each card. Skipping the modifier made those cards show only their tint.
+                        blurEnabled(true)
+                        blurRadius(blurRadius)
+                        noiseFactor(if (blurRadius.value > 0f) HAZE_NOISE_FACTOR else 0f)
                     }
-                    this.hazeBlur(input = input, style = style)
                 }
+                this.hazeBlur(
+                    input = input,
+                    style = style,
+                    expandLayerBounds = blurRadius.value > 0f
+                )
             }
             BackdropBlurEngine.LIQUID_GLASS -> {
-                val style = remember(roundedShape) {
-                    GlassStyle.regular.then {
-                        if (roundedShape != null) this.shape(roundedShape)
+                if (layer == DynamicBackdropLayer.SETTINGS_CARD) {
+                    // Settings already owns one full-screen refractive Glass pass. Copying that
+                    // prepared source avoids one expensive runtime shader for every visible row.
+                    this.hazeBlur(
+                        input = input,
+                        style = HazeSourceCopyStyle,
+                        performanceMode = HazePerformanceMode.Performance,
+                        expandLayerBounds = false
+                    )
+                } else {
+                    val style = remember(roundedShape) {
+                        GlassStyle.regular.then {
+                            if (roundedShape != null) this.shape(roundedShape)
+                            optics {
+                                copy(
+                                    blurRadius = OpticalSizeValue.Fixed(12.dp),
+                                    refractionDisplacement = 32.dp
+                                )
+                            }
+                        }
                     }
+                    // Unlike a tinted imitation, hazeGlass refracts captured lower-layer pixels.
+                    // Performance mode keeps scrolling viable on mid-range devices.
+                    this.hazeGlass(
+                        input = input,
+                        style = style,
+                        performanceMode = HazePerformanceMode.Performance
+                    )
                 }
-                // Unlike a tinted imitation, hazeGlass refracts captured lower-layer pixels and
-                // renders shape-aware lighting/specular edges with its own capability fallback.
-                this.hazeGlass(input = input, style = style)
             }
             else -> this
         }
-        val graph = LocalDynamicBackdropGraph.current
-        return@composed if (followMotion && graph != null) {
-            hazeModifier.drawWithContent {
-                graph.motionFrame
-                drawContent()
-            }
-        } else {
-            hazeModifier
-        }
+        // Haze invalidates moving source coordinates without the miuix motion clock.
+        return@composed hazeModifier
     }
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@composed this

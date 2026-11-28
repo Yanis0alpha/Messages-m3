@@ -1844,7 +1844,7 @@ open class MainActivity : FragmentActivity() {
                         onboardingJustFinished = true
                         onboardingCompleted = true
                     }
-                    DynamicBackdropHost {
+                    DynamicBackdropHost(engineKey = backdropBlurEngine) {
                         CompositionLocalProvider(
                             LocalBackdropBlurEngine provides backdropBlurEngine
                         ) {
@@ -2578,7 +2578,7 @@ onOpenAccessibility = { navRoute = "accessibility" },
                     }
                 }
 
-                DynamicBackdropHost {
+                DynamicBackdropHost(engineKey = backdropBlurEngine) {
                     CompositionLocalProvider(
                         LocalTranslucentSurfaceAlpha provides translucentSurfaceAlpha,
                         LocalBackdropBlurEngine provides backdropBlurEngine,

@@ -40,12 +40,20 @@ class BlurEngineWiringTest {
         assertTrue(blur.contains("BackdropBlurEngine.PLATFORM -> platformBlurEffect"))
         assertTrue(blur.contains("AndroidRenderEffect.createBlurEffect("))
         assertTrue(blur.contains("Shader.TileMode.CLAMP"))
-        assertTrue(blur.contains("this.hazeSource(state = requireNotNull(hazeState), zIndex = layer)"))
+        assertTrue(blur.contains("this.hazeSource("))
+        assertTrue(blur.contains("inputSharing = HazeInputSharing.Auto"))
         assertTrue(blur.contains("HazeSourceSelection.All.where"))
         assertTrue(blur.contains("BackdropBlurEngine.HAZE_BLUR ->"))
-        assertTrue(blur.contains("this.hazeBlur(input = input, style = style)"))
+        assertTrue(blur.contains("this.hazeBlur("))
+        assertTrue(blur.contains("blurEnabled(true)"))
         assertTrue(blur.contains("BackdropBlurEngine.LIQUID_GLASS ->"))
-        assertTrue(blur.contains("this.hazeGlass(input = input, style = style)"))
+        assertTrue(blur.contains("this.hazeGlass("))
+        assertTrue(blur.contains("performanceMode = HazePerformanceMode.Performance"))
+        assertTrue(blur.contains("style = HazeSourceCopyStyle"))
+        assertTrue(
+            Regex("DynamicBackdropHost\\(engineKey = backdropBlurEngine\\)")
+                .findAll(activity).count() == 2
+        )
     }
 
     @Test
