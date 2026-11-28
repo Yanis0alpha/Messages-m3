@@ -66,16 +66,10 @@ private fun ChatTopBarPreview() {
             ChatTopBar(
                 convo = sampleConversation(1, "Priya Raman", "last message"),
                 workProfile = false,
-                sims = listOf(sampleSim()),
-                currentSimId = 1,
                 menuOpen = false,
-                numberIsBlocked = false,
-                blockingEnabled = true,
                 sendCountdown = 0,
                 showBackButton = false,
-                onBack = {}, onOpenDetails = {}, onMenuToggle = {}, onMenuDismiss = {},
-                onSimSelect = { _, _ -> }, onArchive = {}, onDelete = {}, onBlock = {},
-                onUnblock = {}, onAddPeople = {}, onSearch = {}
+                onBack = {}, onOpenDetails = {}, onMenuToggle = {}, onMenuDismiss = {}
             )
         }
         FloatingChatHeader {
@@ -87,15 +81,9 @@ private fun ChatTopBarPreview() {
                     groupTitle = "Ana, Ben"
                 ),
                 workProfile = true,
-                sims = listOf(sampleSim(1, 0, "Jio"), sampleSim(2, 1, "Airtel")),
-                currentSimId = 2,
                 menuOpen = true,
-                numberIsBlocked = true,
-                blockingEnabled = true,
                 sendCountdown = 12,
-                onBack = {}, onOpenDetails = {}, onMenuToggle = {}, onMenuDismiss = {},
-                onSimSelect = { _, _ -> }, onArchive = {}, onDelete = {}, onBlock = {},
-                onUnblock = {}, onAddPeople = {}, onSearch = {}
+                onBack = {}, onOpenDetails = {}, onMenuToggle = {}, onMenuDismiss = {}
             )
         }
     }

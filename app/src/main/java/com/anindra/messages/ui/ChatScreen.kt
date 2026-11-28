@@ -61,6 +61,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -122,7 +123,6 @@ import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.TextFields
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -1042,6 +1042,10 @@ fun ChatScreen(
     var draftLoaded by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var menuAnchorEnd by remember { mutableStateOf(IntOffset.Zero) }
+    var selectionMenuOpen by remember { mutableStateOf(false) }
+    var selectionMenuAnchorEnd by remember { mutableStateOf(IntOffset.Zero) }
+    var chatRootOrigin by remember { mutableStateOf(IntOffset.Zero) }
     // Attachment choices stay immediately above the composer, so opening the
     // carousel does not dismiss the keyboard or replace its slot.
     var attachOpen by remember { mutableStateOf(false) }
@@ -1123,6 +1127,9 @@ fun ChatScreen(
     val selectedMessageIds = remember { mutableStateListOf<Long>() }
     var textCopyMessage by remember { mutableStateOf<Message?>(null) }
     val selectionActive = selectedMessageIds.isNotEmpty()
+    LaunchedEffect(selectionActive) {
+        if (!selectionActive) selectionMenuOpen = false
+    }
 
     var cameraFileUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -1692,6 +1699,74 @@ fun ChatScreen(
                 "open=$attachOpen"
         )
     }
+
+    val selectChatSim: (Int, String) -> Unit = { simId, label ->
+        currentSimId = simId
+        vm.settings.simSubscriptionId = simId
+        Toast.makeText(
+            context,
+            context.getString(R.string.chat_sending_via, label),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+    val archiveChat: () -> Unit = {
+        vm.setArchived(conversationId, true)
+        Toast.makeText(context, context.getString(R.string.chat_archived), Toast.LENGTH_SHORT).show()
+        onBack()
+    }
+    val deleteChat: () -> Unit = {
+        if (vm.settings.permanentDeleteEnabled) {
+            if (vm.settings.permanentDeleteWarn) {
+                showPermanentDeleteDialog = true
+            } else {
+                vm.deleteConversation(conversationId)
+                onBack()
+            }
+        } else {
+            vm.deleteConversation(conversationId)
+            Toast.makeText(
+                context,
+                context.getString(R.string.chat_moved_to_trash),
+                Toast.LENGTH_SHORT
+            ).show()
+            onBack()
+        }
+    }
+    val blockChat: () -> Unit = {
+        convo?.address?.let { addr ->
+            vm.blockNumber(addr)
+            Toast.makeText(
+                context,
+                context.getString(R.string.chat_moved_to_spam),
+                Toast.LENGTH_SHORT
+            ).show()
+            onBack()
+        }
+    }
+    val unblockChat: () -> Unit = {
+        convo?.address?.let { addr ->
+            vm.unblockNumber(addr)
+            numberIsBlocked = false
+            Toast.makeText(
+                context,
+                context.getString(R.string.chat_number_unblocked),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+    val openChatSearch: () -> Unit = { searchOpen = true; chatQuery = "" }
+
+    // Keep glass menus in this Compose window. A DropdownMenu is an Android popup with a separate
+    // render owner, so a live LayerBackdrop/Haze source from the conversation can be unavailable or
+    // sampled with the wrong coordinates. This sibling overlay shares the exact source and frame.
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coordinates ->
+                val origin = coordinates.positionInRoot()
+                chatRootOrigin = IntOffset(origin.x.roundToInt(), origin.y.roundToInt())
+            }
+    ) {
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -1759,7 +1834,9 @@ fun ChatScreen(
                         clearSelection()
                     },
                     onDelete = { deleteSelection() },
-                    onLockUnlock = { lockUnlockSelection() }
+                    onLockUnlock = { lockUnlockSelection() },
+                    onOverflowOpen = { selectionMenuOpen = true },
+                    onOverflowAnchorPositioned = { selectionMenuAnchorEnd = it }
                 )
             }
             "search" -> {
@@ -1782,57 +1859,14 @@ fun ChatScreen(
             ChatTopBar(
                 convo = convo,
                 workProfile = workProfile,
-                sims = sims,
-                currentSimId = currentSimId,
                 menuOpen = menuOpen,
-                numberIsBlocked = numberIsBlocked,
-                blockingEnabled = vm.settings.blockingEnabled,
                 sendCountdown = sendCountdown,
                 showBackButton = showBackButton,
                 onBack = ::openConversationList,
                 onOpenDetails = onOpenDetails,
                 onMenuToggle = { menuOpen = !menuOpen },
                 onMenuDismiss = { menuOpen = false },
-                onSimSelect = { simId, label ->
-                    currentSimId = simId
-                    vm.settings.simSubscriptionId = simId
-                    Toast.makeText(context, context.getString(R.string.chat_sending_via, label), Toast.LENGTH_SHORT).show()
-                },
-                onArchive = {
-                    vm.setArchived(conversationId, true)
-                    Toast.makeText(context, context.getString(R.string.chat_archived), Toast.LENGTH_SHORT).show()
-                    onBack()
-                },
-                onDelete = {
-                    if (vm.settings.permanentDeleteEnabled) {
-                        if (vm.settings.permanentDeleteWarn) {
-                            showPermanentDeleteDialog = true
-                        } else {
-                            vm.deleteConversation(conversationId)
-                            onBack()
-                        }
-                    } else {
-                        vm.deleteConversation(conversationId)
-                        Toast.makeText(context, context.getString(R.string.chat_moved_to_trash), Toast.LENGTH_SHORT).show()
-                        onBack()
-                    }
-                },
-                onBlock = {
-                    convo?.address?.let { addr ->
-                        vm.blockNumber(addr)
-                        Toast.makeText(context, context.getString(R.string.chat_moved_to_spam), Toast.LENGTH_SHORT).show()
-                        onBack()
-                    }
-                },
-                onUnblock = {
-                    convo?.address?.let { addr ->
-                        vm.unblockNumber(addr)
-                        numberIsBlocked = false
-                        Toast.makeText(context, context.getString(R.string.chat_number_unblocked), Toast.LENGTH_SHORT).show()
-                    }
-                },
-                onAddPeople = onAddPeople,
-                onSearch = { searchOpen = true; chatQuery = "" }
+                onMenuAnchorPositioned = { menuAnchorEnd = it }
             )
             }
             }
@@ -2348,6 +2382,67 @@ fun ChatScreen(
         }
     }
 
+        if (menuOpen) {
+            ChatInWindowMenuOverlay(
+                anchorEnd = IntOffset(
+                    menuAnchorEnd.x - chatRootOrigin.x,
+                    menuAnchorEnd.y - chatRootOrigin.y
+                ),
+                onDismiss = { menuOpen = false }
+            ) {
+                ChatConversationOverflowMenu(
+                    expanded = menuOpen,
+                    sims = sims,
+                    currentSimId = currentSimId,
+                    numberIsBlocked = numberIsBlocked,
+                    blockingEnabled = vm.settings.blockingEnabled,
+                    onDismiss = { menuOpen = false },
+                    onSimSelect = selectChatSim,
+                    onArchive = archiveChat,
+                    onDelete = deleteChat,
+                    onBlock = blockChat,
+                    onUnblock = unblockChat,
+                    onAddPeople = onAddPeople,
+                    onOpenDetails = onOpenDetails,
+                    onSearch = openChatSearch
+                )
+            }
+        }
+        if (selectionMenuOpen && selectionActive) {
+            val saveTargets = SelectionToolbar.saveTargets(messages, selectedMessageIds)
+            val saveTarget = saveTargets.firstOrNull()
+                ?.let { SelectionToolbar.saveTargetFor(it.mediaType) }
+            val selectText = messages.firstOrNull { it.id in selectedMessageIds }
+                ?.takeIf { it.body.isNotBlank() }
+                ?.let { message -> { startTextSelection(message.id) } }
+            ChatInWindowMenuOverlay(
+                anchorEnd = IntOffset(
+                    selectionMenuAnchorEnd.x - chatRootOrigin.x,
+                    selectionMenuAnchorEnd.y - chatRootOrigin.y
+                ),
+                onDismiss = { selectionMenuOpen = false }
+            ) {
+                MessageSelectionOverflowMenu(
+                    expanded = selectionMenuOpen,
+                    count = selectedMessageIds.size,
+                    allLocked = messages.filter { it.id in selectedMessageIds }.all { it.locked },
+                    onSelectAll = { selectAllMessages() },
+                    onSelectText = selectText,
+                    onSaveMedia = { saveMessageImages(saveTargets.map { it.id }) },
+                    saveTarget = saveTarget,
+                    saveCount = saveTargets.size,
+                    onShare = { shareSelection() },
+                    onViewDetails = {
+                        detailsMessage = messages.firstOrNull { it.id in selectedMessageIds }
+                        clearSelection()
+                    },
+                    onLockUnlock = { lockUnlockSelection() },
+                    onDismiss = { selectionMenuOpen = false }
+                )
+            }
+        }
+    }
+
     if (showLocationDialog) {
         LocationDialog(
             onDismiss = { showLocationDialog = false },
@@ -2624,9 +2719,9 @@ private fun ConnectedSelectionActionButton(
     }
 }
 
-/** Close the IME before attaching an anchored menu. Otherwise DropdownMenu deliberately keeps the
- * popup inside the IME-safe window and jumps these top-bar pills down to the keyboard. Waiting one
- * additional frame also lets the resized chat source settle before its live backdrop is sampled. */
+/** Close the IME before revealing an anchored menu so the full in-window layer is available.
+ * Waiting one additional frame also lets the resized chat source settle before its live backdrop is
+ * sampled; opening against the previous IME-sized frame would briefly blur the wrong coordinates. */
 private suspend fun awaitChatMenuPlacement(
     imeInsets: WindowInsets,
     navigationInsets: WindowInsets,
@@ -2658,12 +2753,14 @@ internal fun MessageSelectionToolbar(
     onShare: () -> Unit,
     onViewDetails: () -> Unit,
     onDelete: () -> Unit,
-    onLockUnlock: () -> Unit
+    onLockUnlock: () -> Unit,
+    onOverflowOpen: () -> Unit = {},
+    onOverflowAnchorPositioned: (IntOffset) -> Unit = {}
 ) {
-    var overflow by remember { mutableStateOf(false) }
     var overflowOpening by remember { mutableStateOf<Job?>(null) }
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val imeInsets = WindowInsets.ime
     val navigationInsets = WindowInsets.navigationBars
     val scope = rememberCoroutineScope()
@@ -2784,7 +2881,20 @@ internal fun MessageSelectionToolbar(
                     )
                 }
                 if (showMore) {
-                    Box {
+                    Box(
+                        Modifier.onGloballyPositioned { coordinates ->
+                            val position = coordinates.positionInRoot()
+                            val left = position.x.roundToInt()
+                            val right = left + coordinates.size.width
+                            val bottom = position.y.roundToInt() + coordinates.size.height
+                            onOverflowAnchorPositioned(
+                                IntOffset(
+                                    if (layoutDirection == LayoutDirection.Ltr) right else left,
+                                    bottom
+                                )
+                            )
+                        }
+                    ) {
                         ConnectedSelectionActionButton(
                             index = actions.size,
                             count = actionCount,
@@ -2795,7 +2905,7 @@ internal fun MessageSelectionToolbar(
                                 focusManager.clearFocus(force = true)
                                 overflowOpening = scope.launch {
                                     awaitChatMenuPlacement(imeInsets, navigationInsets, density)
-                                    overflow = true
+                                    onOverflowOpen()
                                     overflowOpening = null
                                 }
                             }
@@ -2806,117 +2916,97 @@ internal fun MessageSelectionToolbar(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        DropdownMenu(
-                            expanded = overflow,
-                            onDismissRequest = { overflow = false },
-                            shape = RoundedCornerShape(0.dp),
-                            containerColor = Color.Transparent,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 0.dp
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                var itemOrder = 0
-                                ChatFabMenuItem(
-                                    order = itemOrder++,
-                                    expanded = overflow,
-                                    text = stringResource(R.string.chat_select_all),
-                                    icon = {
-                                        Icon(
-                                            Icons.Rounded.SelectAll,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    },
-                                    onClick = { overflow = false; onSelectAll() }
-                                )
-                                if (onSelectText != null) {
-                                    ChatFabMenuItem(
-                                        order = itemOrder++,
-                                        expanded = overflow,
-                                            text = stringResource(R.string.chat_select_text),
-                                        icon = {
-                                            Icon(
-                                                Icons.Rounded.TextFields,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        },
-                                        onClick = { overflow = false; onSelectText() }
-                                    )
-                                }
-                                if (saveTarget != null) {
-                                    ChatFabMenuItem(
-                                        order = itemOrder++,
-                                        expanded = overflow,
-                                            text = stringResource(
-                                            SelectionToolbar.saveLabelRes(saveTarget, saveCount)
-                                        ),
-                                        icon = {
-                                            Icon(
-                                                Icons.Rounded.Download,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        },
-                                        onClick = { overflow = false; onSaveMedia() }
-                                    )
-                                }
-                                if (SelectionToolbar.showSingleMessageActions(count)) {
-                                    ChatFabMenuItem(
-                                        order = itemOrder++,
-                                        expanded = overflow,
-                                            text = stringResource(R.string.chat_share),
-                                        icon = {
-                                            Icon(
-                                                Icons.Rounded.Share,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        },
-                                        onClick = { overflow = false; onShare() }
-                                    )
-                                    ChatFabMenuItem(
-                                        order = itemOrder++,
-                                        expanded = overflow,
-                                            text = stringResource(R.string.chat_view_details),
-                                        icon = {
-                                            Icon(
-                                                Icons.Rounded.Info,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        },
-                                        onClick = { overflow = false; onViewDetails() }
-                                    )
-                                    ChatFabMenuItem(
-                                        order = itemOrder++,
-                                        expanded = overflow,
-                                            text = stringResource(
-                                            SelectionToolbar.lockLabelRes(allLocked)
-                                        ),
-                                        icon = {
-                                            Icon(
-                                                if (allLocked) {
-                                                    Icons.Rounded.LockOpen
-                                                } else {
-                                                    Icons.Rounded.Lock
-                                                },
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        },
-                                        onClick = { overflow = false; onLockUnlock() }
-                                    )
-                                }
-                            }
-                        }
+
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MessageSelectionOverflowMenu(
+    expanded: Boolean,
+    count: Int,
+    allLocked: Boolean,
+    onSelectAll: () -> Unit,
+    onSelectText: (() -> Unit)?,
+    onSaveMedia: () -> Unit,
+    saveTarget: MmsSupport.SaveTarget?,
+    saveCount: Int,
+    onShare: () -> Unit,
+    onViewDetails: () -> Unit,
+    onLockUnlock: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var itemOrder = 0
+    ChatFabMenuItem(
+        order = itemOrder++,
+        expanded = expanded,
+        text = stringResource(R.string.chat_select_all),
+        icon = {
+            Icon(Icons.Rounded.SelectAll, contentDescription = null, modifier = Modifier.size(24.dp))
+        },
+        onClick = { onDismiss(); onSelectAll() }
+    )
+    if (onSelectText != null) {
+        ChatFabMenuItem(
+            order = itemOrder++,
+            expanded = expanded,
+            text = stringResource(R.string.chat_select_text),
+            icon = {
+                Icon(
+                    Icons.Rounded.TextFields,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            },
+            onClick = { onDismiss(); onSelectText() }
+        )
+    }
+    if (saveTarget != null) {
+        ChatFabMenuItem(
+            order = itemOrder++,
+            expanded = expanded,
+            text = stringResource(SelectionToolbar.saveLabelRes(saveTarget, saveCount)),
+            icon = {
+                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(24.dp))
+            },
+            onClick = { onDismiss(); onSaveMedia() }
+        )
+    }
+    if (SelectionToolbar.showSingleMessageActions(count)) {
+        ChatFabMenuItem(
+            order = itemOrder++,
+            expanded = expanded,
+            text = stringResource(R.string.chat_share),
+            icon = {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(24.dp))
+            },
+            onClick = { onDismiss(); onShare() }
+        )
+        ChatFabMenuItem(
+            order = itemOrder++,
+            expanded = expanded,
+            text = stringResource(R.string.chat_view_details),
+            icon = {
+                Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(24.dp))
+            },
+            onClick = { onDismiss(); onViewDetails() }
+        )
+        ChatFabMenuItem(
+            order = itemOrder++,
+            expanded = expanded,
+            text = stringResource(SelectionToolbar.lockLabelRes(allLocked)),
+            icon = {
+                Icon(
+                    if (allLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            },
+            onClick = { onDismiss(); onLockUnlock() }
+        )
     }
 }
 
@@ -3111,28 +3201,19 @@ private fun ChatFabMenuItem(
 internal fun ChatTopBar(
     convo: com.anindra.messages.data.Conversation?,
     workProfile: Boolean,
-    sims: List<SimCard>,
-    currentSimId: Int,
     menuOpen: Boolean,
-    numberIsBlocked: Boolean,
-    blockingEnabled: Boolean,
     sendCountdown: Int,
     showBackButton: Boolean = true,
     onBack: () -> Unit,
     onOpenDetails: () -> Unit,
     onMenuToggle: () -> Unit,
     onMenuDismiss: () -> Unit,
-    onSimSelect: (subscriptionId: Int, label: String) -> Unit,
-    onArchive: () -> Unit,
-    onDelete: () -> Unit,
-    onBlock: () -> Unit,
-    onUnblock: () -> Unit,
-    onAddPeople: () -> Unit,
-    onSearch: () -> Unit
+    onMenuAnchorPositioned: (IntOffset) -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val imeInsets = WindowInsets.ime
     val navigationInsets = WindowInsets.navigationBars
     val scope = rememberCoroutineScope()
@@ -3304,147 +3385,196 @@ internal fun ChatTopBar(
                             "FloatingChatChrome",
                             "split left=$left top=$top right=$right bottom=$bottom"
                         )
+                        onMenuAnchorPositioned(
+                            IntOffset(
+                                if (layoutDirection == LayoutDirection.Ltr) right else left,
+                                bottom
+                            )
+                        )
                     }
                 )
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = onMenuDismiss,
-                    shape = RoundedCornerShape(0.dp),
-                    containerColor = Color.Transparent,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        var itemOrder = 0
-                        ChatFabMenuItem(
-                            order = itemOrder++,
-                            expanded = menuOpen,
-                            text = stringResource(R.string.chat_search),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.Search,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = { onMenuDismiss(); onSearch() }
-                        )
-                        ChatFabMenuItem(
-                            order = itemOrder++,
-                            expanded = menuOpen,
-                            text = stringResource(R.string.chat_add_people),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.PersonAdd,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = { onMenuDismiss(); onAddPeople() }
-                        )
-                        ChatFabMenuItem(
-                            order = itemOrder++,
-                            expanded = menuOpen,
-                            text = stringResource(R.string.chat_details),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.Info,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = { onMenuDismiss(); onOpenDetails() }
-                        )
-                        if (SimSwitcher.shouldShowSwitch(sims.size)) {
-                            sims.sortedBy { it.slotIndex }.forEach { sub ->
-                                val simLabel = simOptionLabel(context, sub)
-                                ChatFabMenuItem(
-                                    order = itemOrder++,
-                                    expanded = menuOpen,
-                                    text = simLabel,
-                                    icon = {
-                                        Icon(
-                                            Icons.Rounded.SimCard,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        onMenuDismiss()
-                                        onSimSelect(sub.subscriptionId, simLabel)
-                                    },
-                                    trailing = {
-                                        CompositionLocalProvider(
-                                            LocalMinimumInteractiveComponentSize provides 0.dp
-                                        ) {
-                                            RadioButton(
-                                                selected = sub.subscriptionId == currentSimId,
-                                                onClick = null,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                        ChatFabMenuItem(
-                            order = itemOrder++,
-                            expanded = menuOpen,
-                            text = stringResource(R.string.chat_archive),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.Archive,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = { onMenuDismiss(); onArchive() }
-                        )
-                        ChatFabMenuItem(
-                            order = itemOrder++,
-                            expanded = menuOpen,
-                            text = stringResource(R.string.chat_delete),
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.DeleteOutline,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            onClick = { onMenuDismiss(); onDelete() }
-                        )
-                        if (blockingEnabled) {
-                            ChatFabMenuItem(
-                                order = itemOrder++,
-                                expanded = menuOpen,
-                                text = stringResource(
-                                    if (numberIsBlocked) {
-                                        R.string.chat_unblock_number
-                                    } else {
-                                        R.string.chat_block_number
-                                    }
-                                ),
-                                icon = {
-                                    Icon(
-                                        Icons.Rounded.Block,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                onClick = {
-                                    onMenuDismiss()
-                                    if (numberIsBlocked) onUnblock() else onBlock()
-                                }
-                            )
-                        }
-                    }
-                }
+
             }
         }
     )
+}
+
+/**
+ * Full-window menu layer rendered beside, not inside, the recorded conversation source.
+ *
+ * Compose DropdownMenu uses a platform popup. That popup owns different render coordinates, so
+ * hardware backdrops can miss the source, reuse a stale frame, or blur the wrong rectangle. This
+ * overlay stays in the chat's render owner and therefore samples the exact current frame.
+ */
+@Composable
+private fun ChatInWindowMenuOverlay(
+    anchorEnd: IntOffset,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    BackHandler(onBack = onDismiss)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val dismissInteraction = remember { MutableInteractionSource() }
+        val menuScrollState = rememberScrollState()
+        DynamicBackdropMotionTracker { menuScrollState.value }
+
+        val menuTop = if (anchorEnd.y > 0) {
+            with(density) { anchorEnd.y.toDp() } + 4.dp
+        } else {
+            72.dp
+        }
+        val menuEnd = if (anchorEnd.x > 0) {
+            val endGapPx = if (layoutDirection == LayoutDirection.Ltr) {
+                constraints.maxWidth - anchorEnd.x
+            } else {
+                anchorEnd.x
+            }
+            with(density) { endGapPx.coerceAtLeast(0).toDp() }
+        } else {
+            12.dp
+        }
+        val maximumMenuHeight = (maxHeight - menuTop - 8.dp).coerceAtLeast(56.dp)
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    onClick = onDismiss
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = menuEnd)
+                .offset(y = menuTop)
+                .heightIn(max = maximumMenuHeight)
+                .verticalScroll(menuScrollState),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ChatConversationOverflowMenu(
+    expanded: Boolean,
+    sims: List<SimCard>,
+    currentSimId: Int,
+    numberIsBlocked: Boolean,
+    blockingEnabled: Boolean,
+    onDismiss: () -> Unit,
+    onSimSelect: (subscriptionId: Int, label: String) -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
+    onBlock: () -> Unit,
+    onUnblock: () -> Unit,
+    onAddPeople: () -> Unit,
+    onOpenDetails: () -> Unit,
+    onSearch: () -> Unit
+) {
+    val context = LocalContext.current
+    var itemOrder = 0
+    ChatFabMenuItem(
+        order = itemOrder++,
+        expanded = expanded,
+        text = stringResource(R.string.chat_search),
+        icon = {
+            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
+        },
+        onClick = { onDismiss(); onSearch() }
+    )
+    ChatFabMenuItem(
+        order = itemOrder++,
+        expanded = expanded,
+        text = stringResource(R.string.chat_add_people),
+        icon = {
+            Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(24.dp))
+        },
+        onClick = { onDismiss(); onAddPeople() }
+    )
+    ChatFabMenuItem(
+        order = itemOrder++,
+        expanded = expanded,
+        text = stringResource(R.string.chat_details),
+        icon = {
+            Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(24.dp))
+        },
+        onClick = { onDismiss(); onOpenDetails() }
+    )
+    if (SimSwitcher.shouldShowSwitch(sims.size)) {
+        sims.sortedBy { it.slotIndex }.forEach { sub ->
+            val simLabel = simOptionLabel(context, sub)
+            ChatFabMenuItem(
+                order = itemOrder++,
+                expanded = expanded,
+                text = simLabel,
+                icon = {
+                    Icon(
+                        Icons.Rounded.SimCard,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                onClick = {
+                    onDismiss()
+                    onSimSelect(sub.subscriptionId, simLabel)
+                },
+                trailing = {
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                        RadioButton(
+                            selected = sub.subscriptionId == currentSimId,
+                            onClick = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            )
+        }
+    }
+    ChatFabMenuItem(
+        order = itemOrder++,
+        expanded = expanded,
+        text = stringResource(R.string.chat_archive),
+        icon = {
+            Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(24.dp))
+        },
+        onClick = { onDismiss(); onArchive() }
+    )
+    ChatFabMenuItem(
+        order = itemOrder++,
+        expanded = expanded,
+        text = stringResource(R.string.chat_delete),
+        icon = {
+            Icon(
+                Icons.Rounded.DeleteOutline,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+        },
+        onClick = { onDismiss(); onDelete() }
+    )
+    if (blockingEnabled) {
+        ChatFabMenuItem(
+            order = itemOrder++,
+            expanded = expanded,
+            text = stringResource(
+                if (numberIsBlocked) R.string.chat_unblock_number else R.string.chat_block_number
+            ),
+            icon = {
+                Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(24.dp))
+            },
+            onClick = {
+                onDismiss()
+                if (numberIsBlocked) onUnblock() else onBlock()
+            }
+        )
+    }
 }
 
 @Composable
