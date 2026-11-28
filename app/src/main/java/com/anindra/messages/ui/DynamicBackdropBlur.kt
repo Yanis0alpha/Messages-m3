@@ -308,12 +308,23 @@ internal fun Modifier.dynamicBackdropSource(
         (blurEngine == BackdropBlurEngine.HAZE_BLUR ||
             blurEngine == BackdropBlurEngine.LIQUID_GLASS)
     val sourceModifier = if (usesHaze) {
+        val sharing = if (
+            blurEngine == BackdropBlurEngine.HAZE_BLUR &&
+            (layer == DynamicBackdropLayer.SHEET_BACKGROUND ||
+                layer == DynamicBackdropLayer.SHEET_CONTENT)
+        ) {
+            // Haze documents that Auto switches allocation and clipping as the consumer count
+            // crosses one/two. Staggered menu pills cross that threshold while appearing, so keep
+            // this short-lived source on the stable default path instead of changing mid-reveal.
+            HazeInputSharing.Never
+        } else {
+            // Settings lists have many persistent consumers and benefit from one shared replay.
+            HazeInputSharing.Auto
+        }
         this.hazeSource(
             state = requireNotNull(hazeState),
             zIndex = layer,
-            // Lists have several simultaneous consumers. Replay their source once per frame rather
-            // than once per card; Auto stays inactive for a source with only one consumer.
-            inputSharing = HazeInputSharing.Auto
+            inputSharing = sharing
         )
     } else {
         this
@@ -392,6 +403,16 @@ internal fun Modifier.dynamicBackdropEffect(
                 this.hazeBlur(
                     input = input,
                     style = style,
+                    // Haze's documented workaround for downscaled edge leaks is Quality. The menu
+                    // pills are small, so full-resolution blur fixes bright seams cheaply while
+                    // larger surfaces retain the balanced default profile.
+                    performanceMode = if (
+                        layer == DynamicBackdropLayer.SHEET_FLOATING_CONTENT
+                    ) {
+                        HazePerformanceMode.Quality
+                    } else {
+                        HazePerformanceMode.Default
+                    },
                     expandLayerBounds = blurRadius.value > 0f
                 )
             }

@@ -187,6 +187,8 @@ class FloatingChatChromeTest {
         assertTrue(blur.contains("const val SHEET_BACKGROUND = 5.5f"))
         assertTrue(blur.contains("source.layer <= DynamicBackdropLayer.SHEET_CONTENT"))
         assertTrue(blur.contains("source.zIndex <= DynamicBackdropLayer.SHEET_CONTENT"))
+        assertTrue(blur.contains("HazeInputSharing.Never"))
+        assertTrue(blur.contains("HazePerformanceMode.Quality"))
         assertFalse(blur.contains("val sheetFallback ="))
         assertTrue(blur.contains("downscaleFactor: Float"))
         assertTrue(blur.contains("override val backdropCoordinates: LayoutCoordinates?"))
