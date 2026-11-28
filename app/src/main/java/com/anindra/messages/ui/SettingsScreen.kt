@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -37,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Inbox
@@ -52,12 +50,10 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -66,7 +62,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.animation.animateContentSize
@@ -112,7 +107,6 @@ import com.anindra.messages.data.SimCards
 import com.anindra.messages.data.SimSelection
 import androidx.compose.ui.res.stringResource
 import com.anindra.messages.R
-import com.anindra.messages.sms.NotificationHelper
 import com.anindra.messages.ui.theme.LocalLargeTouchTargets
 
 private enum class PinDialogMode { SET, ENTER }
@@ -732,15 +726,25 @@ fun SettingsScreen(
     }
 
     if (themeDialog) {
-        ExpressiveSettingsDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_choose_theme),
             onDismissRequest = { themeDialog = false },
-            title = { Text(stringResource(R.string.settings_choose_theme)) },
-            text = {
-                Column {
+            actions = listOf(
+                cancelSheetAction { themeDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_ok),
+                    onClick = { themeDialog = false }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     val options = buildList {
-                        // Wallpaper colours only exist on Android 12+.
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                            add(SettingsStore.THEME_DYNAMIC to stringResource(R.string.settings_theme_dynamic))
+                            add(
+                                SettingsStore.THEME_DYNAMIC to
+                                    stringResource(R.string.settings_theme_dynamic)
+                            )
                         }
                         add("light" to stringResource(R.string.settings_theme_light))
                         add("dark" to stringResource(R.string.settings_theme_dark))
@@ -764,47 +768,30 @@ fun SettingsScreen(
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { themeDialog = false }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { themeDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
-
-
-
-
     if (markReadDialog) {
-        ExpressiveSettingsDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_mark_read_confirm_title),
+            supportingText = stringResource(R.string.settings_mark_read_confirm_message),
             onDismissRequest = { markReadDialog = false },
-            title = {
-                val title = stringResource(R.string.settings_mark_read_confirm_title)
-                Text(title, style = directionalStyle(LocalTextStyle.current, title))
-            },
-            text = {
-                val message = stringResource(R.string.settings_mark_read_confirm_message)
-                Text(message, style = directionalStyle(LocalTextStyle.current, message))
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    markReadDialog = false
-                    vm.markAllRead()
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.settings_mark_read),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }) { Text(stringResource(R.string.settings_mark_read_title)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { markReadDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
+            actions = listOf(
+                cancelSheetAction { markReadDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.settings_mark_read_title),
+                    onClick = {
+                        markReadDialog = false
+                        vm.markAllRead()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.settings_mark_read),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            )
         )
     }
 
@@ -814,11 +801,22 @@ fun SettingsScreen(
         sims.forEach { sub ->
             options += sub.subscriptionId to simSettingsLabel(context, sub)
         }
-        ExpressiveSettingsDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_pin_sim_card),
             onDismissRequest = { simDialog = false },
-            title = { Text(stringResource(R.string.settings_pin_sim_card)) },
-            text = {
-                Column {
+            actions = listOf(
+                cancelSheetAction { simDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_ok),
+                    onClick = {
+                        vm.settings.simSubscriptionId = selected
+                        simDialog = false
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     options.forEach { (id, label) ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -827,26 +825,14 @@ fun SettingsScreen(
                                 .clickable { selected = id }
                                 .padding(vertical = 4.dp)
                         ) {
-                            RadioButton(
-                                selected = selected == id,
-                                onClick = { selected = id }
-                            )
+                            RadioButton(selected = selected == id, onClick = { selected = id })
                             Spacer(Modifier.width(8.dp))
                             Text(label)
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.settings.simSubscriptionId = selected
-                    simDialog = false
-                }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { simDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
     if (importSourceDialog) {
@@ -870,10 +856,18 @@ fun SettingsScreen(
                 )
             }
         }
-        ExpressiveSettingsDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_import_source_title),
             onDismissRequest = { importSourceDialog = false },
-            title = { Text(stringResource(R.string.settings_import_source_title)) },
-            text = {
+            actions = listOf(
+                cancelSheetAction { importSourceDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_continue),
+                    onClick = ::launchPicker
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
                 ImportRadioGroup(
                     options = listOf(
                         stringResource(R.string.settings_import_source_own_title) to "",
@@ -893,18 +887,8 @@ fun SettingsScreen(
                         }
                     }
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = { launchPicker() }) {
-                    Text(stringResource(R.string.common_continue))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { importSourceDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
 
     if (importModeDialog) {
@@ -919,8 +903,6 @@ fun SettingsScreen(
                 return
             }
             if (pendingImportSource == ImportSource.SMS_IE) {
-                // The real ImportResult carries the reason; the old Int callback
-                // discarded it and showed one generic failure for every cause.
                 vm.importSmsIe(target, mode, showImportResult)
                 return
             }
@@ -933,52 +915,45 @@ fun SettingsScreen(
                 else -> vm.importDatabase(target, null, mode, showImportResult)
             }
         }
-        ExpressiveSettingsDialog(
-            onDismissRequest = {
-                importModeDialog = false
-                pendingImportUri = null
-            },
-            title = { Text(stringResource(R.string.settings_import_backup)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_backup_apply),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    ImportRadioGroup(
-                        options = listOf(
-                            stringResource(R.string.settings_merge_title) to
-                                stringResource(R.string.settings_merge_subtitle),
-                            stringResource(R.string.settings_restore_title) to
-                                stringResource(R.string.settings_restore_subtitle)
-                        ),
-                        selectedIndex = if (mode == com.anindra.messages.data.ImportMode.MERGE) 0 else 1,
-                        onSelect = {
-                            mode = if (it == 0) {
-                                com.anindra.messages.data.ImportMode.MERGE
-                            } else {
-                                com.anindra.messages.data.ImportMode.REPLACE
-                            }
+        val dismissImportMode = {
+            importModeDialog = false
+            pendingImportUri = null
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_import_backup),
+            supportingText = stringResource(R.string.settings_backup_apply),
+            onDismissRequest = dismissImportMode,
+            actions = listOf(
+                cancelSheetAction(dismissImportMode),
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.settings_import),
+                    onClick = {
+                        importModeDialog = false
+                        pendingImportMode = mode
+                        applyImport()
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                ImportRadioGroup(
+                    options = listOf(
+                        stringResource(R.string.settings_merge_title) to
+                            stringResource(R.string.settings_merge_subtitle),
+                        stringResource(R.string.settings_restore_title) to
+                            stringResource(R.string.settings_restore_subtitle)
+                    ),
+                    selectedIndex = if (mode == com.anindra.messages.data.ImportMode.MERGE) 0 else 1,
+                    onSelect = {
+                        mode = if (it == 0) {
+                            com.anindra.messages.data.ImportMode.MERGE
+                        } else {
+                            com.anindra.messages.data.ImportMode.REPLACE
                         }
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    importModeDialog = false
-                    pendingImportMode = mode
-                    applyImport()
-                }) { Text(stringResource(R.string.settings_import)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    importModeDialog = false
-                    pendingImportUri = null
-                }) { Text(stringResource(R.string.common_cancel)) }
+                    }
+                )
             }
-        )
+        }
     }
 
     fun reportExport(result: com.anindra.messages.data.Repository.ExportResult, encrypted: Boolean = true) {
@@ -1068,11 +1043,19 @@ fun SettingsScreen(
                 onSave = { submitPin(PinDialogMode.SET) }
             )
         } else {
-            ExpressiveSettingsDialog(
+            ExpressiveSettingsActionSheet(
+                title = stringResource(R.string.settings_pin_dialog_enter),
                 onDismissRequest = ::dismissPinFlow,
-                title = { Text(stringResource(R.string.settings_pin_dialog_enter)) },
-                text = {
-                    Column {
+                actions = listOf(
+                    cancelSheetAction(::dismissPinFlow),
+                    ExpressiveSheetAction(
+                        label = stringResource(R.string.settings_import),
+                        onClick = { submitPin(PinDialogMode.ENTER) }
+                    )
+                )
+            ) {
+                GroupedRowCard(position = RowPosition.SINGLE) {
+                    Column(Modifier.padding(16.dp)) {
                         OutlinedTextField(
                             value = pinInput,
                             onValueChange = { new ->
@@ -1084,6 +1067,7 @@ fun SettingsScreen(
                                 keyboardType = KeyboardType.NumberPassword
                             ),
                             visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         if (pinError != null) {
@@ -1095,59 +1079,59 @@ fun SettingsScreen(
                             )
                         }
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = { submitPin(PinDialogMode.ENTER) }) {
-                        Text(stringResource(R.string.settings_import))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = ::dismissPinFlow) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
                 }
-            )
+            }
         }
     }
 
     if (showRawBackupWarning) {
-        ExpressiveSettingsDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_backup_unencrypted_title),
+            supportingText = stringResource(R.string.settings_backup_unencrypted_warning),
             onDismissRequest = { showRawBackupWarning = false },
-            title = { DialogText(stringResource(R.string.settings_backup_unencrypted_title)) },
-            text = { DialogText(stringResource(R.string.settings_backup_unencrypted_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showRawBackupWarning = false
-                    vm.backupDatabaseUnencrypted { reportExport(it, encrypted = false) }
-                }) { Text(stringResource(R.string.settings_backup_unencrypted_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRawBackupWarning = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
+            actions = listOf(
+                cancelSheetAction { showRawBackupWarning = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.settings_backup_unencrypted_confirm),
+                    style = ExpressiveSheetActionStyle.DESTRUCTIVE,
+                    onClick = {
+                        showRawBackupWarning = false
+                        vm.backupDatabaseUnencrypted { reportExport(it, encrypted = false) }
+                    }
+                )
+            )
         )
     }
 
     val importLoading = vm.importLoading.value
     if (importLoading != null) {
-        ExpressiveSettingsDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_loading),
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.settings_loading)) },
-            text = {
+            actions = emptyList(),
+            dismissible = false
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
                 ) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
-                    Text(context.getString(R.string.settings_loading_progress, importLoading), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = context.getString(
+                            R.string.settings_loading_progress,
+                            importLoading
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
-            },
-            confirmButton = {},
-            dismissButton = {}
-        )
+            }
+        }
     }
+
 }
 
 /** Expressive silhouettes scattered behind the fixed glass settings surfaces. */

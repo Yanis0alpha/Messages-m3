@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoDelete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,44 +60,37 @@ fun AutoDeleteDurationAction(
     )
 
     if (dialog) {
-        AlertDialog(
+        fun select(option: Int) {
+            onPick(option)
+            dialog = false
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_retention_after),
+            supportingText = stringResource(R.string.settings_choose_retention),
             onDismissRequest = { dialog = false },
-            title = { Text(stringResource(R.string.settings_retention_after)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_choose_retention),
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
+            actions = listOf(cancelSheetAction { dialog = false })
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     RetentionPolicy.DAY_OPTIONS.forEach { option ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    onPick(option)
-                                    dialog = false
-                                }
+                                .clickable { select(option) }
                                 .padding(vertical = 4.dp)
                         ) {
                             RadioButton(
                                 selected = days == option,
-                                onClick = {
-                                    onPick(option)
-                                    dialog = false
-                                },
+                                onClick = { select(option) },
                                 modifier = Modifier.size(40.dp)
                             )
                             Text(context.getString(R.string.settings_retention_days, option))
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { dialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
+
 }

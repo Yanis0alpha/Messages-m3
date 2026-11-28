@@ -14,9 +14,8 @@ import org.junit.Test
  * `blockedNumbers` — so 164 was the truth and the other 150 rows were laid out
  * below the dialog's finite height with no way to scroll to them.
  *
- * A plain `Column` in a dialog is not scrollable. The list needs a scroll
- * container with a finite ceiling, or the rows past the first screenful exist
- * only to be clipped.
+ * A plain `Column` in a dialog is not scrollable. The list therefore uses the
+ * shared settings action sheet, whose body owns the bounded window scrolling.
  */
 class BlockedNumbersListTest {
     private fun locate(path: String): String {
@@ -62,15 +61,17 @@ class BlockedNumbersListTest {
     }
 
     @Test
-    fun theRowsLiveInABoundedScrollContainer() {
-        val container = dialog.substringBefore("blockedNumbers.forEach")
-        assertTrue(
-            "the blocked-number rows must scroll, or rows past the first screenful are unreachable",
-            container.contains("verticalScroll("),
+    fun theRowsUseTheSharedScrollableActionSheet() {
+        val actionSheet = locate(
+            "app/src/main/java/com/anindra/messages/ui/ExpressiveSettingsActionSheet.kt"
         )
         assertTrue(
-            "the scroll container needs a finite height inside a dialog",
-            Regex("""heightIn\(max = \d+\.dp\)""").containsMatchIn(container),
+            "the blocked-number rows must live in the shared sheet",
+            dialog.contains("ExpressiveSettingsActionSheet("),
+        )
+        assertTrue(
+            "the shared sheet must scroll or rows past the first screenful are unreachable",
+            actionSheet.contains("verticalScroll(rememberScrollState())"),
         )
     }
 }

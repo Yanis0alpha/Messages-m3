@@ -28,9 +28,18 @@ class DelayDialogOptionsTest {
     private val delayDialog: String by lazy {
         val start = inboxScreen.indexOf("if (delayDialog) {")
         assertTrue("delay dialog block not found in InboxSettingsScreen", start >= 0)
-        val end = inboxScreen.indexOf("R.string.common_cancel", start)
-        assertTrue("could not find the end of the delay dialog block", end > start)
-        inboxScreen.substring(start, end)
+        val open = inboxScreen.indexOf('{', start)
+        var depth = 0
+        for (index in open until inboxScreen.length) {
+            when (inboxScreen[index]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return@lazy inboxScreen.substring(start, index + 1)
+                }
+            }
+        }
+        error("could not find the end of the delay sheet block")
     }
 
     @Test

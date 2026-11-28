@@ -7,12 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,9 +25,8 @@ import java.util.Locale
  *
  * It lives in its own composable rather than inline in the Advanced screen for
  * the same reason [com.anindra.messages.diagnostics.DiagnosticsDialog] does: the
- * list is longer than the space a dialog gets on a short screen, so it scrolls,
- * and a route screen must never create its own scroll state (see
- * SettingsScrollStateTest).
+ * list is longer than the space a floating surface gets on a short screen, so
+ * the shared settings action sheet owns its scrolling (see SettingsScrollStateTest).
  */
 @Composable
 fun CalendarPickerDialog(
@@ -41,13 +36,19 @@ fun CalendarPickerDialog(
 ) {
     val context = LocalContext.current
     val options = calendarOptions { calendarLabelRes(it, context) }
-    AlertDialog(
+    ExpressiveSettingsActionSheet(
+        title = stringResource(R.string.settings_choose_calendar),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_choose_calendar)) },
-        text = {
-            // Nine calendars do not fit an alert dialog on a short screen, and
-            // a clipped list would hide the ones that sort last.
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        actions = listOf(
+            cancelSheetAction(onDismiss),
+            ExpressiveSheetAction(
+                label = stringResource(R.string.common_ok),
+                onClick = onDismiss
+            )
+        )
+    ) {
+        GroupedRowCard(position = RowPosition.SINGLE) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 options.forEach { option ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -65,14 +66,9 @@ fun CalendarPickerDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_ok)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
-    )
+    }
+
 }
 
 /**

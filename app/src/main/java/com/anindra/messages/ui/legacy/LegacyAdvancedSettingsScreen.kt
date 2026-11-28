@@ -19,17 +19,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -45,6 +41,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.AppViewModel
 import com.anindra.messages.R
+import com.anindra.messages.ui.ExpressiveSettingsActionSheet
+import com.anindra.messages.ui.ExpressiveSheetAction
+import com.anindra.messages.ui.ExpressiveSheetActionStyle
+import com.anindra.messages.ui.GroupedRowCard
+import com.anindra.messages.ui.RowPosition
+import com.anindra.messages.ui.cancelSheetAction
 import com.anindra.messages.ui.AppLockVerdict
 import com.anindra.messages.ui.verifyForAppLockChange
 import com.anindra.messages.data.RetentionPolicy
@@ -423,66 +425,63 @@ fun AdvancedSettingsScreen(
     if (retentionDaysDialog) {
         val editingTrash = daysTarget == DAYS_TRASH
         val currentDays = if (editingTrash) retentionTrashDays else retentionSpamDays
-        AlertDialog(
+        fun selectDays(days: Int) {
+            if (editingTrash) {
+                retentionTrashDays = days
+                vm.settings.retentionTrashDays = days
+            } else {
+                retentionSpamDays = days
+                vm.settings.retentionSpamDays = days
+            }
+            retentionDaysDialog = false
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_retention_after),
+            supportingText = stringResource(R.string.settings_choose_retention),
             onDismissRequest = { retentionDaysDialog = false },
-            title = { Text(stringResource(R.string.settings_retention_after)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_choose_retention),
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
+            actions = listOf(cancelSheetAction { retentionDaysDialog = false })
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     RetentionPolicy.DAY_OPTIONS.forEach { days ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    if (editingTrash) {
-                                        retentionTrashDays = days
-                                        vm.settings.retentionTrashDays = days
-                                    } else {
-                                        retentionSpamDays = days
-                                        vm.settings.retentionSpamDays = days
-                                    }
-                                    retentionDaysDialog = false
-                                }
+                                .clickable { selectDays(days) }
                                 .padding(vertical = 4.dp)
                         ) {
                             RadioButton(
                                 selected = currentDays == days,
-                                onClick = {
-                                    if (editingTrash) {
-                                        retentionTrashDays = days
-                                        vm.settings.retentionTrashDays = days
-                                    } else {
-                                        retentionSpamDays = days
-                                        vm.settings.retentionSpamDays = days
-                                    }
-                                    retentionDaysDialog = false
-                                }
+                                onClick = { selectDays(days) }
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.settings_retention_days, days))
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { retentionDaysDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
 
     if (fontDialog) {
         var selectedFont by remember { mutableStateOf(vm.fontFamily) }
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_choose_font),
             onDismissRequest = { fontDialog = false },
-            title = { Text(stringResource(R.string.settings_choose_font)) },
-            text = {
-                Column {
+            actions = listOf(
+                cancelSheetAction { fontDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_ok),
+                    onClick = {
+                        vm.fontFamily = selectedFont
+                        fontDialog = false
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     AppFonts.options.forEach { key ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -500,17 +499,8 @@ fun AdvancedSettingsScreen(
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.fontFamily = selectedFont
-                    fontDialog = false
-                }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { fontDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
     if (keywordsDialog) {
@@ -557,34 +547,34 @@ fun PermanentDeleteConfirmDialog(
     onDismiss: () -> Unit
 ) {
     var dontShowAgain by remember { mutableStateOf(false) }
-    AlertDialog(
+    ExpressiveSettingsActionSheet(
+        title = stringResource(R.string.settings_advanced_delete_permanently),
+        supportingText = stringResource(R.string.settings_advanced_permanent_delete_on),
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.DeleteForever, contentDescription = null) },
-        title = { DialogText(stringResource(R.string.settings_advanced_delete_permanently)) },
-        text = {
-            Column(Modifier.fillMaxWidth()) {
-                DialogText(
-                    stringResource(R.string.settings_advanced_permanent_delete_on)
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Start,
-                    modifier = Modifier.fillMaxWidth().clickable { dontShowAgain = !dontShowAgain }
-                ) {
-                    Checkbox(checked = dontShowAgain, onCheckedChange = { dontShowAgain = it })
-                    Spacer(Modifier.width(4.dp))
-                    DialogText(stringResource(R.string.settings_advanced_warning))
-                }
+        actions = listOf(
+            cancelSheetAction(onDismiss),
+            ExpressiveSheetAction(
+                label = stringResource(R.string.common_delete),
+                style = ExpressiveSheetActionStyle.DESTRUCTIVE,
+                onClick = { onConfirm(dontShowAgain) }
+            )
+        )
+    ) {
+        GroupedRowCard(position = RowPosition.SINGLE) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { dontShowAgain = !dontShowAgain }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Checkbox(checked = dontShowAgain, onCheckedChange = { dontShowAgain = it })
+                Spacer(Modifier.width(4.dp))
+                DialogText(stringResource(R.string.settings_advanced_warning))
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(dontShowAgain) }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
-    )
+    }
 }
 
 private const val DAYS_TRASH = "trash"

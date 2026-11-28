@@ -25,14 +25,12 @@ import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Undo
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -210,80 +208,74 @@ fun TrashScreen(
         }
 
         if (showEmptyTrashDialog) {
-            AlertDialog(
+            ExpressiveSettingsActionSheet(
+                title = stringResource(R.string.trash_empty),
+                supportingText = String.format(
+                    context.getString(R.string.trash_empty_confirm),
+                    conversations.size + messages.size
+                ),
                 onDismissRequest = { showEmptyTrashDialog = false },
-                title = { Text(stringResource(R.string.trash_empty)) },
-                text = {
-                    DialogText(
-                        String.format(
-                            context.getString(R.string.trash_empty_confirm),
-                            conversations.size + messages.size
-                        )
+                actions = listOf(
+                    cancelSheetAction { showEmptyTrashDialog = false },
+                    ExpressiveSheetAction(
+                        label = stringResource(R.string.trash_empty),
+                        style = ExpressiveSheetActionStyle.DESTRUCTIVE,
+                        onClick = {
+                            vm.emptyTrash()
+                            vm.emptyMessageTrash()
+                            showEmptyTrashDialog = false
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.trash_emptied),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        vm.emptyTrash()
-                        vm.emptyMessageTrash()
-                        showEmptyTrashDialog = false
-                        Toast.makeText(context, context.getString(R.string.trash_emptied), Toast.LENGTH_SHORT).show()
-                    }) {
-                        Text(stringResource(R.string.trash_empty), color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showEmptyTrashDialog = false }) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                }
+                )
             )
         }
 
         if (showDeleteForeverDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    showDeleteForeverDialog = false
-                    deleteConversationTarget = null
-                    deleteMessageTarget = null
-                },
-                title = {
-                    Text(
-                        stringResource(
-                            if (deleteMessageTarget != null) R.string.trash_delete_message
-                            else R.string.trash_delete_conversation
-                        )
+            val dismissDelete = {
+                showDeleteForeverDialog = false
+                deleteConversationTarget = null
+                deleteMessageTarget = null
+            }
+            val name = when {
+                deleteMessageTarget != null ->
+                    messages.find { it.id == deleteMessageTarget }?.body
+                else -> conversations.find { it.id == deleteConversationTarget }?.name
+            }.orEmpty()
+            ExpressiveSettingsActionSheet(
+                title = stringResource(
+                    if (deleteMessageTarget != null) R.string.trash_delete_message
+                    else R.string.trash_delete_conversation
+                ),
+                supportingText = String.format(
+                    context.getString(R.string.trash_delete_forever_confirm),
+                    name
+                ),
+                onDismissRequest = dismissDelete,
+                actions = listOf(
+                    cancelSheetAction(dismissDelete),
+                    ExpressiveSheetAction(
+                        label = stringResource(R.string.common_delete),
+                        style = ExpressiveSheetActionStyle.DESTRUCTIVE,
+                        onClick = {
+                            deleteConversationTarget?.let { vm.deleteForever(it) }
+                            deleteMessageTarget?.let { vm.deleteMessageForever(it) }
+                            dismissDelete()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_trash_deleted),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     )
-                },
-                text = {
-                    val name = when {
-                        deleteMessageTarget != null -> messages.find { it.id == deleteMessageTarget }?.body
-                        else -> conversations.find { it.id == deleteConversationTarget }?.name
-                    }.orEmpty()
-                    DialogText(String.format(context.getString(R.string.trash_delete_forever_confirm), name))
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        deleteConversationTarget?.let { vm.deleteForever(it) }
-                        deleteMessageTarget?.let { vm.deleteMessageForever(it) }
-                        showDeleteForeverDialog = false
-                        deleteConversationTarget = null
-                        deleteMessageTarget = null
-                        Toast.makeText(context, context.getString(R.string.toast_trash_deleted), Toast.LENGTH_SHORT).show()
-                    }) {
-                        Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = {
-                        showDeleteForeverDialog = false
-                        deleteConversationTarget = null
-                        deleteMessageTarget = null
-                    }) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                }
+                )
             )
         }
+
     }
 }
 

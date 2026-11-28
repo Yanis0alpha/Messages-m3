@@ -82,7 +82,8 @@ internal fun CalendarDatePicker(
     utcMillis: Long?,
     calendar: CalendarSystem,
     onPick: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showHeader: Boolean = true
 ) {
     val locale = Locale.getDefault()
     val zone = ZoneId.systemDefault()
@@ -93,33 +94,35 @@ internal fun CalendarDatePicker(
     val today = remember(months) { months.today() }
 
     Column(modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                // Material's header: title at the bottom-left of its own row, the
-                // picked day underneath, 120dp from top to divider.
-                .defaultMinSize(minHeight = 120.dp)
-        ) {
-            Text(
-                stringResource(R.string.chat_select_date),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 12.dp)
-            )
-            Text(
-                utcMillis?.let {
-                    formatDate(it, DateStyle.DayWithYear, calendar, locale, ZoneOffset.UTC)
-                } ?: "",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+        if (showHeader) {
+            Column(
+                verticalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
-                    .padding(start = 24.dp, bottom = 12.dp, end = 12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite }
-            )
+                    .fillMaxWidth()
+                    // Material's header: title at the bottom-left of its own row, the
+                    // picked day underneath, 120dp from top to divider.
+                    .defaultMinSize(minHeight = 120.dp)
+            ) {
+                Text(
+                    stringResource(R.string.chat_select_date),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 12.dp)
+                )
+                Text(
+                    utcMillis?.let {
+                        formatDate(it, DateStyle.DayWithYear, calendar, locale, ZoneOffset.UTC)
+                    } ?: "",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .padding(start = 24.dp, bottom = 12.dp, end = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Column(Modifier.padding(horizontal = 12.dp)) {
             Row(

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -237,51 +236,45 @@ fun InboxSettingsScreen(
 
     if (delayDialog) {
         val options = listOf(1, 3, 5, 10, 30)
-        AlertDialog(
+        fun selectDelay(secs: Int) {
+            delaySeconds = secs
+            vm.settings.delaySeconds = secs
+            delayDialog = false
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_pin_delay),
+            supportingText = stringResource(R.string.settings_choose_delay),
             onDismissRequest = { delayDialog = false },
-            title = { Text(stringResource(R.string.settings_pin_delay)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_choose_delay),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
+            actions = listOf(cancelSheetAction { delayDialog = false })
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     options.forEach { secs ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    delaySeconds = secs
-                                    vm.settings.delaySeconds = secs
-                                    delayDialog = false
-                                }
+                                .clickable { selectDelay(secs) }
                                 .heightIn(min = A11y.MIN_TOUCH_DP.dp)
                         ) {
                             RadioButton(
                                 selected = delaySeconds == secs,
-                                onClick = {
-                                    delaySeconds = secs
-                                    vm.settings.delaySeconds = secs
-                                    delayDialog = false
-                                }
+                                onClick = { selectDelay(secs) }
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = context.getString(R.string.settings_countdown_placeholder, secs)
+                                text = context.getString(
+                                    R.string.settings_countdown_placeholder,
+                                    secs
+                                )
                             )
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { delayDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
+
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -292,27 +285,28 @@ internal fun SwipeActionDialog(
     onDismiss: () -> Unit
 ) {
     val options = SwipeAction.entries
-    AlertDialog(
+    ExpressiveSettingsActionSheet(
+        title = stringResource(R.string.settings_swipe_actions_title),
         onDismissRequest = onDismiss,
-        text = {
-            Column {
-                // OFF is always offered: it is how a direction gets disabled now
-                // that there is no separate master switch.
+        actions = listOf(
+            ExpressiveSheetAction(
+                label = stringResource(R.string.common_close),
+                onClick = onDismiss,
+                style = ExpressiveSheetActionStyle.SECONDARY
+            )
+        )
+    ) {
+        GroupedRowCard(position = RowPosition.SINGLE) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 options.forEach { option ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            // The whole row is the choice, not just the radio, so
-                            // tapping the label works.
                             .selectable(
                                 selected = current == option,
                                 onClick = { onPick(option) }
                             )
-                            // 2.dp left the six options ~25dp apart, so each
-                            // row's touch target overlapped its neighbours and
-                            // the list read as crowded. A choice row wants the
-                            // standard minimum.
                             .heightIn(min = A11y.MIN_TOUCH_DP.dp)
                     ) {
                         RadioButton(selected = current == option, onClick = null)
@@ -323,11 +317,8 @@ internal fun SwipeActionDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
         }
-    )
+    }
 }
 
 /** A word — or a sender — the user routes to one of the inbox tabs.

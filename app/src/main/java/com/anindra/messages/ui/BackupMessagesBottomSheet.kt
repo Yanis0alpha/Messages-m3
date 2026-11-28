@@ -1,8 +1,6 @@
 package com.anindra.messages.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,19 +16,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -63,11 +57,6 @@ internal fun BackupMessagesBottomSheet(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    val actionGroupState = rememberExpressiveButtonGroupState()
-    val cancelInteraction = remember { MutableInteractionSource() }
-    val saveInteraction = remember { MutableInteractionSource() }
-    val cancelPressed by cancelInteraction.collectIsPressedAsState()
-    val savePressed by saveInteraction.collectIsPressedAsState()
 
     ExpressiveSettingsBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -250,43 +239,15 @@ internal fun BackupMessagesBottomSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ConnectedButtonGroupLayout.GAP)
-            ) {
-                OutlinedButton(
-                    onClick = onDismissRequest,
-                    interactionSource = cancelInteraction,
-                    shape = RoundedCornerShape(
-                        topStart = 28.dp,
-                        bottomStart = 28.dp,
-                        topEnd = 8.dp,
-                        bottomEnd = 8.dp
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
-                        .expressiveButtonGroupItem(actionGroupState, 0, 2, cancelPressed)
-                ) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-                Button(
-                    onClick = onSave,
-                    interactionSource = saveInteraction,
-                    shape = RoundedCornerShape(
-                        topStart = 8.dp,
-                        bottomStart = 8.dp,
-                        topEnd = 28.dp,
-                        bottomEnd = 28.dp
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
-                        .expressiveButtonGroupItem(actionGroupState, 1, 2, savePressed)
-                ) {
-                    Text(stringResource(R.string.settings_save))
-                }
-            }
+            ExpressiveSheetActionGroup(
+                actions = listOf(
+                    cancelSheetAction(onDismissRequest),
+                    ExpressiveSheetAction(
+                        label = stringResource(R.string.settings_save),
+                        onClick = onSave
+                    )
+                )
+            )
         }
     }
 }

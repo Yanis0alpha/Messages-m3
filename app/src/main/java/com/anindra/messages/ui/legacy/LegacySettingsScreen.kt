@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -29,30 +28,21 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,14 +69,7 @@ import com.anindra.messages.data.SimCards
 import com.anindra.messages.data.SimSelection
 import androidx.compose.ui.res.stringResource
 import com.anindra.messages.R
-import com.anindra.messages.sms.NotificationHelper
 import com.anindra.messages.ui.theme.LocalLargeTouchTargets
-import com.anindra.messages.ui.A11y
-import com.anindra.messages.ui.formatPhoneNumber
-import com.anindra.messages.ui.formatDateTime
-import com.anindra.messages.ui.is24HourFormat
-import com.anindra.messages.ui.DialogText
-import com.anindra.messages.ui.directionalStyle
 import com.anindra.messages.ui.BackupLocation
 import com.anindra.messages.ui.CalendarPickerDialog
 import com.anindra.messages.ui.calendarLabel
@@ -95,10 +78,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material.icons.outlined.Search
-import kotlinx.coroutines.delay
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
@@ -106,6 +85,13 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.animateColorAsState
 import com.anindra.messages.ui.SettingsSearch
 import com.anindra.messages.ui.SettingsLayout
+import com.anindra.messages.ui.BackupMessagesBottomSheet
+import com.anindra.messages.ui.ExpressiveSettingsActionSheet
+import com.anindra.messages.ui.ExpressiveSheetAction
+import com.anindra.messages.ui.ExpressiveSheetActionStyle
+import com.anindra.messages.ui.GroupedRowCard
+import com.anindra.messages.ui.RowPosition
+import com.anindra.messages.ui.cancelSheetAction
 
 private enum class PinDialogMode { SET, ENTER }
 
@@ -159,6 +145,7 @@ fun SettingsScreen(
     var backupFolder by remember(revision) { mutableStateOf(vm.settings.backupTreeUri) }
 
     var pinMode by remember { mutableStateOf<PinDialogMode?>(null) }
+    val backupSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var pendingImportMode by remember {
         mutableStateOf(com.anindra.messages.data.ImportMode.MERGE)
@@ -611,14 +598,25 @@ fun SettingsScreen(
     }
 
     if (themeDialog) {
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_choose_theme),
             onDismissRequest = { themeDialog = false },
-            title = { Text(stringResource(R.string.settings_choose_theme)) },
-            text = {
-                Column {
+            actions = listOf(
+                cancelSheetAction { themeDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_ok),
+                    onClick = { themeDialog = false }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     val options = buildList {
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                            add(SettingsStore.THEME_DYNAMIC to stringResource(R.string.settings_theme_dynamic))
+                            add(
+                                SettingsStore.THEME_DYNAMIC to
+                                    stringResource(R.string.settings_theme_dynamic)
+                            )
                         }
                         add("light" to stringResource(R.string.settings_theme_light))
                         add("dark" to stringResource(R.string.settings_theme_dark))
@@ -642,43 +640,30 @@ fun SettingsScreen(
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { themeDialog = false }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { themeDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
     if (markReadDialog) {
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_mark_read_confirm_title),
+            supportingText = stringResource(R.string.settings_mark_read_confirm_message),
             onDismissRequest = { markReadDialog = false },
-            title = {
-                val title = stringResource(R.string.settings_mark_read_confirm_title)
-                Text(title, style = directionalStyle(LocalTextStyle.current, title))
-            },
-            text = {
-                val message = stringResource(R.string.settings_mark_read_confirm_message)
-                Text(message, style = directionalStyle(LocalTextStyle.current, message))
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    markReadDialog = false
-                    vm.markAllRead()
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.settings_mark_read),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }) { Text(stringResource(R.string.settings_mark_read_title)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { markReadDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
+            actions = listOf(
+                cancelSheetAction { markReadDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.settings_mark_read_title),
+                    onClick = {
+                        markReadDialog = false
+                        vm.markAllRead()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.settings_mark_read),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            )
         )
     }
 
@@ -688,11 +673,22 @@ fun SettingsScreen(
         sims.forEach { sub ->
             options += sub.subscriptionId to com.anindra.messages.ui.simSettingsLabel(context, sub)
         }
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_pin_sim_card),
             onDismissRequest = { simDialog = false },
-            title = { Text(stringResource(R.string.settings_pin_sim_card)) },
-            text = {
-                Column {
+            actions = listOf(
+                cancelSheetAction { simDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_ok),
+                    onClick = {
+                        vm.settings.simSubscriptionId = selected
+                        simDialog = false
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     options.forEach { (id, label) ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -701,70 +697,55 @@ fun SettingsScreen(
                                 .clickable { selected = id }
                                 .padding(vertical = 4.dp)
                         ) {
-                            RadioButton(
-                                selected = selected == id,
-                                onClick = { selected = id }
-                            )
+                            RadioButton(selected = selected == id, onClick = { selected = id })
                             Spacer(Modifier.width(8.dp))
                             Text(label)
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.settings.simSubscriptionId = selected
-                    simDialog = false
-                }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { simDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
     if (delayDialog) {
         val options = listOf(1, 3, 5, 10, 30)
-        AlertDialog(
+        fun selectDelay(secs: Int) {
+            delaySeconds = secs
+            vm.settings.delaySeconds = secs
+            delayDialog = false
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_pin_delay),
+            supportingText = stringResource(R.string.settings_choose_delay),
             onDismissRequest = { delayDialog = false },
-            title = { Text(stringResource(R.string.settings_pin_delay)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_choose_delay),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
+            actions = listOf(cancelSheetAction { delayDialog = false })
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     options.forEach { secs ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    delaySeconds = secs
-                                    vm.settings.delaySeconds = secs
-                                    delayDialog = false
-                                }
+                                .clickable { selectDelay(secs) }
                                 .padding(vertical = 4.dp)
                         ) {
                             RadioButton(
                                 selected = delaySeconds == secs,
-                                onClick = {
-                                    delaySeconds = secs
-                                    vm.settings.delaySeconds = secs
-                                    delayDialog = false
-                                }
+                                onClick = { selectDelay(secs) }
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(context.getString(R.string.settings_countdown_placeholder, secs))
+                            Text(
+                                context.getString(
+                                    R.string.settings_countdown_placeholder,
+                                    secs
+                                )
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { delayDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
     if (importSourceDialog) {
@@ -786,10 +767,18 @@ fun SettingsScreen(
                 )
             }
         }
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_import_source_title),
             onDismissRequest = { importSourceDialog = false },
-            title = { Text(stringResource(R.string.settings_import_source_title)) },
-            text = {
+            actions = listOf(
+                cancelSheetAction { importSourceDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_continue),
+                    onClick = ::launchPicker
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
                 ImportRadioGroup(
                     options = listOf(
                         stringResource(R.string.settings_import_source_own_title) to "",
@@ -800,18 +789,8 @@ fun SettingsScreen(
                         source = if (it == 0) ImportSource.OWN_BACKUP else ImportSource.SMS_IE
                     }
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = { launchPicker() }) {
-                    Text(stringResource(R.string.common_continue))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { importSourceDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
 
     if (importModeDialog) {
@@ -834,52 +813,45 @@ fun SettingsScreen(
                 else -> vm.importDatabase(target, null, mode, showImportResult)
             }
         }
-        AlertDialog(
-            onDismissRequest = {
-                importModeDialog = false
-                pendingImportUri = null
-            },
-            title = { Text(stringResource(R.string.settings_import_backup)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_backup_apply),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    ImportRadioGroup(
-                        options = listOf(
-                            stringResource(R.string.settings_merge_title) to
-                                stringResource(R.string.settings_merge_subtitle),
-                            stringResource(R.string.settings_restore_title) to
-                                stringResource(R.string.settings_restore_subtitle)
-                        ),
-                        selectedIndex = if (mode == com.anindra.messages.data.ImportMode.MERGE) 0 else 1,
-                        onSelect = {
-                            mode = if (it == 0) {
-                                com.anindra.messages.data.ImportMode.MERGE
-                            } else {
-                                com.anindra.messages.data.ImportMode.REPLACE
-                            }
+        val dismissImportMode = {
+            importModeDialog = false
+            pendingImportUri = null
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_import_backup),
+            supportingText = stringResource(R.string.settings_backup_apply),
+            onDismissRequest = dismissImportMode,
+            actions = listOf(
+                cancelSheetAction(dismissImportMode),
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.settings_import),
+                    onClick = {
+                        importModeDialog = false
+                        pendingImportMode = mode
+                        applyImport()
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                ImportRadioGroup(
+                    options = listOf(
+                        stringResource(R.string.settings_merge_title) to
+                            stringResource(R.string.settings_merge_subtitle),
+                        stringResource(R.string.settings_restore_title) to
+                            stringResource(R.string.settings_restore_subtitle)
+                    ),
+                    selectedIndex = if (mode == com.anindra.messages.data.ImportMode.MERGE) 0 else 1,
+                    onSelect = {
+                        mode = if (it == 0) {
+                            com.anindra.messages.data.ImportMode.MERGE
+                        } else {
+                            com.anindra.messages.data.ImportMode.REPLACE
                         }
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    importModeDialog = false
-                    pendingImportMode = mode
-                    applyImport()
-                }) { Text(stringResource(R.string.settings_import)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    importModeDialog = false
-                    pendingImportUri = null
-                }) { Text(stringResource(R.string.common_cancel)) }
+                    }
+                )
             }
-        )
+        }
     }
 
     fun reportExport(result: com.anindra.messages.data.Repository.ExportResult, encrypted: Boolean = true) {
@@ -900,240 +872,174 @@ fun SettingsScreen(
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
-    pinMode?.let { mode ->
-        AlertDialog(
-            onDismissRequest = {
+    fun dismissPinFlow() {
+        pinMode = null
+        pendingImportUri = null
+    }
+
+    fun submitPin(mode: PinDialogMode) {
+        val pin = pinInput.trim()
+        when {
+            mode == PinDialogMode.SET && pin.isEmpty() -> {
                 pinMode = null
-                pendingImportUri = null
-            },
-            title = {
-                Text(
-                    if (mode == PinDialogMode.SET) stringResource(R.string.settings_pin_dialog_set)
-                    else stringResource(R.string.settings_pin_dialog_enter)
-                )
-            },
-            text = {
-                Column {
-                    if (mode == PinDialogMode.SET) {
-                        DialogText(
-                            stringResource(R.string.settings_backup_pin_protection),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    backupFolderLauncher.launch(
-                                        if (backupFolder.isBlank()) null else Uri.parse(backupFolder)
-                                    )
-                                }
-                                .padding(vertical = 10.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.settings_backup_save_to),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    if (BackupLocation.isCustom(backupFolder)) BackupLocation.label(backupFolder)
-                                    else context.getString(R.string.settings_backup_location_default_option)
-                                )
-                            }
-                            Text(
-                                stringResource(R.string.settings_backup_change),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
+                showRawBackupWarning = true
+            }
+            pin.length < 4 -> pinError = context.getString(R.string.settings_pin_error_too_short)
+            mode == PinDialogMode.SET && pin != pinConfirm ->
+                pinError = context.getString(R.string.settings_pin_error_mismatch)
+            else -> {
+                if (mode == PinDialogMode.SET) {
+                    pinMode = null
+                    backingUp = true
+                    vm.backupDatabase(pin) {
+                        backingUp = false
+                        reportExport(it)
                     }
-                    OutlinedTextField(
-                        value = pinInput,
-                        onValueChange = { new ->
-                            if (new.length <= 16 && new.all { it.isDigit() }) pinInput = new
-                        },
-                        label = { Text(stringResource(R.string.settings_pin_enter)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
+                } else {
+                    val uri = pendingImportUri
+                    if (uri != null) {
+                        pinMode = null
+                        pendingImportUri = null
+                        vm.importDatabase(uri, pin, pendingImportMode, showImportResult)
+                    }
+                }
+            }
+        }
+    }
+
+    pinMode?.let { mode ->
+        if (mode == PinDialogMode.SET) {
+            BackupMessagesBottomSheet(
+                sheetState = backupSheetState,
+                backupFolder = backupFolder,
+                pin = pinInput,
+                pinConfirmation = pinConfirm,
+                pinError = pinError,
+                periodicBackup = periodicBackup,
+                periodicInterval = vm.settings.periodicBackupInterval,
+                onChooseFolder = {
+                    backupFolderLauncher.launch(
+                        if (backupFolder.isBlank()) null else Uri.parse(backupFolder)
                     )
-                    if (mode == PinDialogMode.SET) {
-                        Spacer(Modifier.height(8.dp))
+                },
+                onPinChange = { new ->
+                    if (new.length <= 16 && new.all { it.isDigit() }) pinInput = new
+                },
+                onPinConfirmationChange = { new ->
+                    if (new.length <= 16 && new.all { it.isDigit() }) pinConfirm = new
+                },
+                onPeriodicBackupChange = { enabled ->
+                    periodicBackup = enabled
+                    vm.settings.periodicBackupEnabled = enabled
+                    PeriodicBackupScheduler.apply(
+                        context,
+                        enabled,
+                        vm.settings.periodicBackupInterval
+                    )
+                },
+                onPeriodicIntervalChange = { value ->
+                    vm.settings.periodicBackupInterval = value
+                    PeriodicBackupScheduler.apply(context, true, value)
+                },
+                onDismissRequest = ::dismissPinFlow,
+                onSave = { submitPin(PinDialogMode.SET) }
+            )
+        } else {
+            ExpressiveSettingsActionSheet(
+                title = stringResource(R.string.settings_pin_dialog_enter),
+                onDismissRequest = ::dismissPinFlow,
+                actions = listOf(
+                    cancelSheetAction(::dismissPinFlow),
+                    ExpressiveSheetAction(
+                        label = stringResource(R.string.settings_import),
+                        onClick = { submitPin(PinDialogMode.ENTER) }
+                    )
+                )
+            ) {
+                GroupedRowCard(position = RowPosition.SINGLE) {
+                    Column(Modifier.padding(16.dp)) {
                         OutlinedTextField(
-                            value = pinConfirm,
+                            value = pinInput,
                             onValueChange = { new ->
-                                if (new.length <= 16 && new.all { it.isDigit() }) pinConfirm = new
+                                if (new.length <= 16 && new.all { it.isDigit() }) {
+                                    pinInput = new
+                                }
                             },
-                            label = { Text(stringResource(R.string.settings_pin_repeat)) },
+                            label = { Text(stringResource(R.string.settings_pin_enter)) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.NumberPassword
+                            ),
                             visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
-                    }
-                    if (pinError != null) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = pinError!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (mode == PinDialogMode.SET) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    val enabled = !periodicBackup
-                                    periodicBackup = enabled
-                                    vm.settings.periodicBackupEnabled = enabled
-                                    PeriodicBackupScheduler.apply(context, enabled, vm.settings.periodicBackupInterval)
-                                }
-                                .padding(vertical = 6.dp)
-                        ) {
+                        if (pinError != null) {
+                            Spacer(Modifier.height(8.dp))
                             Text(
-                                stringResource(R.string.settings_periodic_backup_title),
-                                modifier = Modifier.weight(1f)
+                                text = pinError!!,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
                             )
-                            Switch(
-                                checked = periodicBackup,
-                                onCheckedChange = { enabled ->
-                                    periodicBackup = enabled
-                                    vm.settings.periodicBackupEnabled = enabled
-                                    PeriodicBackupScheduler.apply(context, enabled, vm.settings.periodicBackupInterval)
-                                }
-                            )
-                        }
-                        if (periodicBackup) {
-                            Text(
-                                stringResource(R.string.settings_periodic_backup_interval_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            listOf(
-                                PeriodicBackupScheduler.INTERVAL_DAILY to stringResource(R.string.settings_periodic_backup_daily),
-                                PeriodicBackupScheduler.INTERVAL_WEEKLY to stringResource(R.string.settings_periodic_backup_weekly)
-                            ).forEach { (value, label) ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            vm.settings.periodicBackupInterval = value
-                                            PeriodicBackupScheduler.apply(context, true, value)
-                                        }
-                                        .padding(vertical = 4.dp)
-                                ) {
-                                    RadioButton(
-                                        selected = vm.settings.periodicBackupInterval == value,
-                                        onClick = {
-                                            vm.settings.periodicBackupInterval = value
-                                            PeriodicBackupScheduler.apply(context, true, value)
-                                        }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(label)
-                                }
-                            }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val pin = pinInput.trim()
-                    when {
-                        mode == PinDialogMode.SET && pin.isEmpty() -> {
-                            pinMode = null
-                            showRawBackupWarning = true
-                        }
-                        pin.length < 4 -> pinError = context.getString(R.string.settings_pin_error_too_short)
-                        mode == PinDialogMode.SET && pin != pinConfirm ->
-                            pinError = context.getString(R.string.settings_pin_error_mismatch)
-                        else -> {
-                            if (mode == PinDialogMode.SET) {
-                                pinMode = null
-                                backingUp = true
-                                vm.backupDatabase(pin) {
-                                    backingUp = false
-                                    reportExport(it)
-                                }
-                            } else {
-                                val uri = pendingImportUri
-                                if (uri != null) {
-                                    pinMode = null
-                                    pendingImportUri = null
-                                    vm.importDatabase(uri, pin, pendingImportMode, showImportResult)
-                                }
-                            }
-                        }
-                    }
-                }) { Text(if (mode == PinDialogMode.SET) stringResource(R.string.settings_save) else stringResource(R.string.settings_import)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pinMode = null
-                    pendingImportUri = null
-                }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
 
     if (showRawBackupWarning) {
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_backup_unencrypted_title),
+            supportingText = stringResource(R.string.settings_backup_unencrypted_warning),
             onDismissRequest = { showRawBackupWarning = false },
-            title = { DialogText(stringResource(R.string.settings_backup_unencrypted_title)) },
-            text = { DialogText(stringResource(R.string.settings_backup_unencrypted_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showRawBackupWarning = false
-                    backingUp = true
-                    vm.backupDatabaseUnencrypted {
-                        backingUp = false
-                        reportExport(it, encrypted = false)
+            actions = listOf(
+                cancelSheetAction { showRawBackupWarning = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.settings_backup_unencrypted_confirm),
+                    style = ExpressiveSheetActionStyle.DESTRUCTIVE,
+                    onClick = {
+                        showRawBackupWarning = false
+                        backingUp = true
+                        vm.backupDatabaseUnencrypted {
+                            backingUp = false
+                            reportExport(it, encrypted = false)
+                        }
                     }
-                }) { Text(stringResource(R.string.settings_backup_unencrypted_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRawBackupWarning = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
+                )
+            )
         )
     }
 
     val importLoading = vm.importLoading.value
     if (importLoading != null) {
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_loading),
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.settings_loading)) },
-            text = {
+            actions = emptyList(),
+            dismissible = false
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
                 ) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
-                    Text(context.getString(R.string.settings_loading_progress, importLoading), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = context.getString(
+                            R.string.settings_loading_progress,
+                            importLoading
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
-            },
-            confirmButton = {},
-            dismissButton = {}
-        )
+            }
+        }
     }
+
 }
 
 @Composable

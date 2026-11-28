@@ -1,19 +1,18 @@
 package com.anindra.messages.diagnostics
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.R
+import com.anindra.messages.ui.ExpressiveSettingsActionSheet
+import com.anindra.messages.ui.ExpressiveSheetAction
+import com.anindra.messages.ui.ExpressiveSheetActionStyle
+import com.anindra.messages.ui.GroupedRowCard
+import com.anindra.messages.ui.RowPosition
 
 @Composable
 fun DiagnosticsDialog(
@@ -21,23 +20,27 @@ fun DiagnosticsDialog(
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ExpressiveSettingsActionSheet(
+        title = stringResource(R.string.diagnostics_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.diagnostics_title)) },
-        text = {
-            Text(
-                report,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
+        actions = listOf(
+            ExpressiveSheetAction(
+                label = stringResource(R.string.diagnostics_close),
+                onClick = onDismiss,
+                style = ExpressiveSheetActionStyle.SECONDARY
+            ),
+            ExpressiveSheetAction(
+                label = stringResource(R.string.diagnostics_copy),
+                onClick = onCopy
             )
-        },
-        confirmButton = {
-            Row(horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.diagnostics_close)) }
-                TextButton(onClick = onCopy) { Text(stringResource(R.string.diagnostics_copy)) }
-            }
+        )
+    ) {
+        GroupedRowCard(position = RowPosition.SINGLE) {
+            Text(
+                text = report,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(16.dp)
+            )
         }
-    )
+    }
 }

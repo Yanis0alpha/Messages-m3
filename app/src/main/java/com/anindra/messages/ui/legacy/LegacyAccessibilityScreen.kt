@@ -14,15 +14,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -37,6 +34,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.AppViewModel
 import com.anindra.messages.R
+import com.anindra.messages.ui.ExpressiveSettingsActionSheet
+import com.anindra.messages.ui.ExpressiveSheetAction
+import com.anindra.messages.ui.GroupedRowCard
+import com.anindra.messages.ui.RowPosition
+import com.anindra.messages.ui.cancelSheetAction
 import com.anindra.messages.ui.theme.A11yOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,11 +140,22 @@ fun AccessibilityScreen(
 
     if (fontDialog) {
         var selected by remember { mutableIntStateOf(vm.a11yFontScalePercent) }
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.a11y_choose_font_size),
             onDismissRequest = { fontDialog = false },
-            title = { Text(stringResource(R.string.a11y_choose_font_size)) },
-            text = {
-                Column {
+            actions = listOf(
+                cancelSheetAction { fontDialog = false },
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.common_ok),
+                    onClick = {
+                        vm.a11yFontScalePercent = selected
+                        fontDialog = false
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     A11yOptions.PERCENT_OPTIONS.forEach { percent ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -160,18 +173,10 @@ fun AccessibilityScreen(
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.a11yFontScalePercent = selected
-                    fontDialog = false
-                }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { fontDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        }
     }
+
 }
 
 @Composable

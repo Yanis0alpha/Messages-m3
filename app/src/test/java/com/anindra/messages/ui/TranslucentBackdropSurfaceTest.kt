@@ -26,20 +26,54 @@ class TranslucentBackdropSurfaceTest {
     }
 
     @Test
-    fun settingsDialogsShareTheExpressiveGlassSurface() {
-        val dialog = source("java/com/anindra/messages/ui/ExpressiveSettingsDialog.kt")
+    fun settingsFloatingActionsUseExpressiveBottomSheets() {
+        val sheet = source("java/com/anindra/messages/ui/ExpressiveSettingsActionSheet.kt")
         val settings = source("java/com/anindra/messages/ui/SettingsScreen.kt")
 
-        assertTrue(dialog.contains("Dialog("))
-        assertTrue(dialog.contains("TranslucentBackdropSurface("))
-        assertTrue(dialog.contains("RoundedCornerShape("))
-        assertTrue(dialog.contains("blurRadius = 0.dp"))
-        assertTrue(dialog.contains("backdropLayer = DynamicBackdropLayer.SETTINGS_CARD"))
-        assertTrue(dialog.contains("LocalSettingsCardBlurEnabled.current"))
-        assertTrue(dialog.contains("LocalSettingsCardAlpha.current.coerceAtLeast(0.52f)"))
-        assertTrue(settings.contains("ExpressiveSettingsDialog("))
+        assertTrue(sheet.contains("ExpressiveSettingsBottomSheet("))
+        assertTrue(sheet.contains("textAlign = TextAlign.Center"))
+        assertTrue(sheet.contains("ExpressiveSheetActionGroup("))
+        assertTrue(sheet.contains("actions = actions"))
+        assertTrue(sheet.contains("ConnectedButtonGroupLayout.GAP"))
+        assertTrue(sheet.contains("expressiveButtonGroupItem("))
+        assertTrue(sheet.contains("OutlinedButton("))
+        assertTrue(sheet.contains("Button("))
+        assertTrue(settings.contains("ExpressiveSettingsActionSheet("))
+        assertFalse(settings.contains("ExpressiveSettingsDialog("))
         assertFalse(settings.contains("AlertDialog("))
         assertTrue(settings.contains("expressiveShapeAlpha(colors.surfaceContainer, 0.50f, 0.34f)"))
+    }
+
+    @Test
+    fun settingsRoutesDoNotFallBackToFloatingDialogs() {
+        val routes = listOf(
+            "java/com/anindra/messages/ui/AboutScreen.kt",
+            "java/com/anindra/messages/ui/AccessibilityScreen.kt",
+            "java/com/anindra/messages/ui/AdvancedSettingsScreen.kt",
+            "java/com/anindra/messages/ui/AdvancedSubScreens.kt",
+            "java/com/anindra/messages/ui/BlockedKeywordsDialog.kt",
+            "java/com/anindra/messages/ui/BlockedNumbersDialog.kt",
+            "java/com/anindra/messages/ui/CalendarPickerDialog.kt",
+            "java/com/anindra/messages/ui/InboxSettingsScreen.kt",
+            "java/com/anindra/messages/ui/RetentionControls.kt",
+            "java/com/anindra/messages/ui/ScheduledMessagesScreen.kt",
+            "java/com/anindra/messages/ui/SettingsScreen.kt",
+            "java/com/anindra/messages/ui/SpamBlockedScreen.kt",
+            "java/com/anindra/messages/ui/TrashScreen.kt",
+            "java/com/anindra/messages/ui/legacy/LegacyAccessibilityScreen.kt",
+            "java/com/anindra/messages/ui/legacy/LegacyAdvancedSettingsScreen.kt",
+            "java/com/anindra/messages/ui/legacy/LegacySettingsScreen.kt",
+            "java/com/anindra/messages/diagnostics/DiagnosticsDialog.kt"
+        )
+
+        routes.forEach { path ->
+            val route = source(path)
+            assertFalse("$path still uses AlertDialog", route.contains("AlertDialog("))
+            assertFalse(
+                "$path still builds a floating Dialog",
+                route.contains("Dialog(onDismissRequest")
+            )
+        }
     }
 
     @Test
@@ -61,9 +95,8 @@ class TranslucentBackdropSurfaceTest {
         assertTrue(backupSheet.contains("GroupedRowCard(position = RowPosition.LAST)"))
         assertTrue(backupSheet.contains("OutlinedTextField("))
         assertTrue(backupSheet.contains("ExpressiveSwitch("))
-        assertTrue(backupSheet.contains("ConnectedButtonGroupLayout.GAP"))
-        assertTrue(backupSheet.contains("OutlinedButton("))
-        assertTrue(backupSheet.contains("Button("))
+        assertTrue(backupSheet.contains("ExpressiveSheetActionGroup("))
+        assertTrue(backupSheet.contains("cancelSheetAction(onDismissRequest)"))
         assertTrue(expressiveSwitch.contains("thumbContent ="))
         assertTrue(expressiveSwitch.contains("Icons.Rounded.Check"))
         assertTrue(expressiveSwitch.contains("Icons.Rounded.Close"))

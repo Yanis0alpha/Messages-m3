@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -282,25 +281,31 @@ internal fun ReschedulePicker(timestamp: Long, onDone: (Long) -> Unit, onDismiss
     }
 
     if (step == "date") {
-        // 360dp is Material's date picker width: seven 48dp cells plus the
-        // picker's own 12dp side padding, exactly.
-        ScheduleDialog(onDismiss = onDismiss, maxWidth = 360.dp) {
-            Column {
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.chat_select_date),
+            onDismissRequest = onDismiss,
+            contentHorizontalPadding = 0.dp,
+            actions = listOf(
+                cancelSheetAction(onDismiss),
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.chat_next),
+                    onClick = {
+                        pickedDate = ScheduledTime.selectedDate(pickedMillis)
+                        step = "time"
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(
+                position = RowPosition.SINGLE,
+                modifier = Modifier.widthIn(max = 360.dp)
+            ) {
                 CalendarDatePicker(
                     utcMillis = pickedMillis,
                     calendar = SettingsStore.calendarSystemOf(context),
-                    onPick = { pickedMillis = it }
+                    onPick = { pickedMillis = it },
+                    showHeader = false
                 )
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_cancel)) }
-                    TextButton(onClick = {
-                        pickedDate = ScheduledTime.selectedDate(pickedMillis)
-                        step = "time"
-                    }) { Text(stringResource(R.string.chat_next)) }
-                }
             }
         }
     } else {
@@ -309,22 +314,30 @@ internal fun ReschedulePicker(timestamp: Long, onDone: (Long) -> Unit, onDismiss
             initialMinute = current.minute,
             is24Hour = is24HourFormat(context)
         )
-        AlertDialog(
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.chat_select_time),
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.chat_select_time)) },
-            text = { TimePicker(state = timePickerState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val day = pickedDate ?: current.toLocalDate()
-                    onDone(
-                        day.atTime(timePickerState.hour, timePickerState.minute)
-                            .atZone(zone).toInstant().toEpochMilli()
-                    )
-                }) { Text(stringResource(R.string.chat_schedule)) }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_cancel)) }
+            actions = listOf(
+                cancelSheetAction(onDismiss),
+                ExpressiveSheetAction(
+                    label = stringResource(R.string.chat_schedule),
+                    onClick = {
+                        val day = pickedDate ?: current.toLocalDate()
+                        onDone(
+                            day.atTime(timePickerState.hour, timePickerState.minute)
+                                .atZone(zone).toInstant().toEpochMilli()
+                        )
+                    }
+                )
+            )
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                TimePicker(
+                    state = timePickerState,
+                    modifier = Modifier.padding(16.dp)
+                )
             }
-        )
+        }
     }
+
 }

@@ -74,6 +74,7 @@ class InboxCategoryButtonGroupTest {
         val chat = source("java/com/anindra/messages/ui/ChatScreen.kt")
         val persistent = source("java/com/anindra/messages/ui/PersistentConversationSheet.kt")
         val backup = source("java/com/anindra/messages/ui/BackupMessagesBottomSheet.kt")
+        val sheetActions = source("java/com/anindra/messages/ui/ExpressiveSettingsActionSheet.kt")
         val inbox = source("java/com/anindra/messages/ui/InboxSettingsScreen.kt")
         val contacts = source("java/com/anindra/messages/ui/ContactDetailsScreen.kt")
 
@@ -83,9 +84,10 @@ class InboxCategoryButtonGroupTest {
         assertTrue(shared.contains("scaleX = horizontalScale"))
         assertTrue(shared.contains("transformOrigin = TransformOrigin("))
         assertTrue(shared.contains("fun pivotFraction("))
-        listOf(conversations, chat, persistent, backup, inbox, contacts).forEach { screen ->
+        listOf(conversations, chat, persistent, sheetActions, inbox, contacts).forEach { screen ->
             assertTrue(screen.contains("expressiveButtonGroupItem("))
         }
+        assertTrue(backup.contains("ExpressiveSheetActionGroup("))
         assertTrue(chat.contains("leadingInteraction.collectIsPressedAsState()"))
         assertTrue(chat.contains("trailingInteraction.collectIsPressedAsState()"))
         assertTrue(inbox.contains("interactionSource = interactionSource"))

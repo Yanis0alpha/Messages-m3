@@ -3,10 +3,7 @@ package com.anindra.messages.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,8 +22,8 @@ import com.anindra.messages.data.BlockedNumber
  * dialog that only painted the first screenful read as a bug in the count: a
  * reporter with 164 blocked senders saw 14 and no page after them. A dialog
  * whose text slot is a plain `Column` is clipped by its finite height, and the
- * rows past that point get zero height rather than a scrollbar. The list
- * therefore scrolls inside a bounded height.
+ * rows past that point get zero height rather than a scrollbar. The shared
+ * settings action sheet owns the scrolling so every blocked number remains reachable.
  */
 @Composable
 internal fun BlockedNumbersDialog(
@@ -34,15 +31,19 @@ internal fun BlockedNumbersDialog(
     onUnblock: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ExpressiveSettingsActionSheet(
+        title = stringResource(R.string.settings_blocked_numbers_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_blocked_numbers_title)) },
-        text = {
-            Column(
-                Modifier
-                    .heightIn(max = 400.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
+        actions = listOf(
+            ExpressiveSheetAction(
+                label = stringResource(R.string.common_close),
+                onClick = onDismiss,
+                style = ExpressiveSheetActionStyle.SECONDARY
+            )
+        )
+    ) {
+        GroupedRowCard(position = RowPosition.SINGLE) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 if (blockedNumbers.isEmpty()) {
                     Text(
                         stringResource(R.string.settings_blocked_numbers_none),
@@ -67,11 +68,7 @@ internal fun BlockedNumbersDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_close))
-            }
         }
-    )
+    }
+
 }

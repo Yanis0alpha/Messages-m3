@@ -14,13 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -157,38 +155,40 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     }
 
     if (nudgeDialog) {
-        AlertDialog(
+        fun selectNudge(hours: Int) {
+            nudgeHours = hours
+            vm.settings.replyNudgeHours = hours
+            ReplyNudgeScheduler.checkNow(context)
+            nudgeDialog = false
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(R.string.settings_reply_nudge_after_title),
             onDismissRequest = { nudgeDialog = false },
-            title = { Text(stringResource(R.string.settings_reply_nudge_after_title)) },
-            text = {
-                Column {
+            actions = listOf(cancelSheetAction { nudgeDialog = false })
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     ReplyNudgePolicy.INTERVAL_CHOICES.forEach { hours ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectNudge(hours) }
+                                .padding(vertical = 4.dp)
                         ) {
                             RadioButton(
                                 selected = nudgeHours == hours,
-                                onClick = {
-                                    nudgeHours = hours
-                                    vm.settings.replyNudgeHours = hours
-                                    ReplyNudgeScheduler.checkNow(context)
-                                    nudgeDialog = false
-                                }
+                                onClick = { selectNudge(hours) }
                             )
                             Spacer(Modifier.padding(start = 8.dp))
                             Text(nudgeIntervalLabel(hours))
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { nudgeDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
+
 }
 
 /** "1 day" / "2 days" / "3 days", for the nudge interval. */
@@ -288,47 +288,44 @@ fun AutoDeleteSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     if (daysDialog) {
         val editingTrash = daysTarget == DAYS_TRASH
         val current = if (editingTrash) trashDays else spamDays
-        AlertDialog(
+        fun selectDays(days: Int) {
+            if (editingTrash) {
+                trashDays = days
+                vm.settings.retentionTrashDays = days
+            } else {
+                spamDays = days
+                vm.settings.retentionSpamDays = days
+            }
+            daysDialog = false
+        }
+        ExpressiveSettingsActionSheet(
+            title = stringResource(
+                if (editingTrash) R.string.settings_retention_keep_trash
+                else R.string.settings_retention_keep_spam
+            ),
             onDismissRequest = { daysDialog = false },
-            title = {
-                Text(
-                    stringResource(
-                        if (editingTrash) R.string.settings_retention_keep_trash
-                        else R.string.settings_retention_keep_spam
-                    )
-                )
-            },
-            text = {
-                Column {
+            actions = listOf(cancelSheetAction { daysDialog = false })
+        ) {
+            GroupedRowCard(position = RowPosition.SINGLE) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     listOf(7, 30, 90, 180, 365).forEach { days ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectDays(days) }
+                                .padding(vertical = 4.dp)
                         ) {
-                            RadioButton(
-                                selected = current == days,
-                                onClick = {
-                                    if (editingTrash) {
-                                        trashDays = days; vm.settings.retentionTrashDays = days
-                                    } else {
-                                        spamDays = days; vm.settings.retentionSpamDays = days
-                                    }
-                                    daysDialog = false
-                                }
-                            )
+                            RadioButton(selected = current == days, onClick = { selectDays(days) })
                             Spacer(Modifier.padding(start = 8.dp))
                             Text(context.getString(R.string.settings_retention_days, days))
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { daysDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
             }
-        )
+        }
     }
+
 }
 
 /** How links behave when tapped, and whether delete is reversible. */

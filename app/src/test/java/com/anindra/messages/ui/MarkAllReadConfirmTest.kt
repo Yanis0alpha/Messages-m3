@@ -82,8 +82,10 @@ class MarkAllReadConfirmTest {
                 Regex("""vm\.markAllRead\(\)""").findAll(src).count()
             )
             val dialog = dialogBlock(src)
-            val confirm = dialog.indexOf("confirmButton")
-            assertTrue("$label: the dialog has no confirm button", confirm > 0)
+            val confirm = dialog.indexOf(
+                "label = stringResource(R.string.settings_mark_read_title)"
+            )
+            assertTrue("$label: the sheet has no confirm action", confirm > 0)
             val call = dialog.indexOf("vm.markAllRead()")
             assertTrue("$label: the confirmation never marks anything read", call > confirm)
         }
@@ -95,7 +97,7 @@ class MarkAllReadConfirmTest {
             val dialog = dialogBlock(file.readText())
             assertTrue(
                 "$label: the dialog needs a way out that marks nothing read",
-                dialog.contains("dismissButton")
+                dialog.contains("cancelSheetAction { markReadDialog = false }")
             )
             assertTrue(
                 "$label: backing out of the dialog must not act on the confirm branch",

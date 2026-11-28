@@ -49,19 +49,25 @@ class DialogDirectionTest {
     }
 
     @Test
-    fun bothMarkAllReadDialogsPaintTheirCopyDirectionally() {
+    fun bothMarkAllReadPromptsPaintTheirCopyDirectionally() {
         screens.forEach { (label, file) ->
             val src = file.readText()
-            val at = src.indexOf("settings_mark_read_confirm_title")
-            assertTrue("$label: no mark-read dialog", at > 0)
-            val start = src.lastIndexOf("if (markReadDialog)", at)
-            val dialog = balancedBlock(src, src.indexOf('{', start))
-            assertEquals(
-                "$label: both the title and the body must paint in their own direction",
-                2,
-                Regex("""directionalStyle\(LocalTextStyle\.current, """).findAll(dialog).count()
+            val prompt = balancedBlock(
+                src,
+                src.indexOf('{', src.indexOf("if (markReadDialog)"))
             )
+            assertTrue("$label: prompt must use the shared sheet", prompt.contains("ExpressiveSettingsActionSheet("))
+            assertTrue(prompt.contains("settings_mark_read_confirm_title"))
+            assertTrue(prompt.contains("settings_mark_read_confirm_message"))
         }
+        val actionSheet = File(
+            main,
+            "java/com/anindra/messages/ui/ExpressiveSettingsActionSheet.kt"
+        ).readText()
+        assertTrue(
+            "the shared sheet must directionally paint both its title and supporting copy",
+            Regex("""DialogText\(""").findAll(actionSheet).count() >= 2
+        )
     }
 
     /** The default-SMS prompt is the screen a new Persian-locale user meets
@@ -126,16 +132,16 @@ class DialogDirectionTest {
         )
     }
 
-    /** About's two dialogs are full-window Dialog + Surface (three buttons do
-     *  not fit an AlertDialog row), so the sweep above cannot see them. */
     @Test
-    fun aboutDialogsPaintTheirBodiesDirectionally() {
+    fun aboutPromptsUseTheSharedDirectionalActionSheet() {
         val src = File(main, "java/com/anindra/messages/ui/AboutScreen.kt").readText()
         assertEquals(
-            "the diagnostics and licences bodies must both use DialogText",
+            "the issue and licences prompts must both use the shared sheet",
             2,
-            Regex("""DialogText\(""").findAll(src).count()
+            Regex("""ExpressiveSettingsActionSheet\(""").findAll(src).count()
         )
+        assertTrue(src.contains("supportingText = stringResource(R.string.about_diagnostics_body)"))
+        assertTrue(src.contains("supportingText = stringResource(R.string.about_licences_intro)"))
     }
 
     private fun englishStrings(): Map<String, String> {
