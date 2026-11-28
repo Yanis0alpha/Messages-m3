@@ -43,6 +43,33 @@ class TranslucentBackdropSurfaceTest {
     }
 
     @Test
+    fun backupUsesAStructuredExpressiveSheetAndModernSwitchesUseStateIcons() {
+        val settings = source("java/com/anindra/messages/ui/SettingsScreen.kt")
+        val backupSheet = source("java/com/anindra/messages/ui/BackupMessagesBottomSheet.kt")
+        val expressiveSwitch = source("java/com/anindra/messages/ui/ExpressiveSwitch.kt")
+        val contacts = source("java/com/anindra/messages/ui/ContactDetailsScreen.kt")
+        val advanced = source("java/com/anindra/messages/ui/AdvancedSubScreens.kt")
+
+        assertTrue(settings.contains("rememberModalBottomSheetState(skipPartiallyExpanded = true)"))
+        assertTrue(settings.contains("if (mode == PinDialogMode.SET)"))
+        assertTrue(settings.contains("BackupMessagesBottomSheet("))
+        assertTrue(backupSheet.contains("ExpressiveSettingsBottomSheet("))
+        assertTrue(backupSheet.contains("textAlign = TextAlign.Center"))
+        assertTrue(backupSheet.contains("GroupedRowList"))
+        assertTrue(backupSheet.contains("OutlinedTextField("))
+        assertTrue(backupSheet.contains("ExpressiveSwitch("))
+        assertTrue(backupSheet.contains("ConnectedButtonGroupLayout.GAP"))
+        assertTrue(backupSheet.contains("OutlinedButton("))
+        assertTrue(backupSheet.contains("Button("))
+        assertTrue(expressiveSwitch.contains("thumbContent ="))
+        assertTrue(expressiveSwitch.contains("Icons.Rounded.Check"))
+        assertTrue(expressiveSwitch.contains("Icons.Rounded.Close"))
+        assertTrue(settings.contains("ExpressiveSwitch("))
+        assertTrue(contacts.contains("ExpressiveSwitch("))
+        assertTrue(advanced.contains("ExpressiveSwitch("))
+    }
+
+    @Test
     fun conversationContactsStartChatAndSettingsUseTheGlassSurface() {
         val conversations = source("java/com/anindra/messages/ui/ConversationsScreen.kt")
         val newChat = source("java/com/anindra/messages/ui/NewChatScreen.kt")

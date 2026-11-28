@@ -39,9 +39,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.ChatBubble
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
@@ -66,10 +64,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.unit.Dp
@@ -216,6 +214,7 @@ fun SettingsScreen(
     var backupFolder by remember(revision) { mutableStateOf(vm.settings.backupTreeUri) }
 
     var pinMode by remember { mutableStateOf<PinDialogMode?>(null) }
+    val backupSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var pendingImportMode by remember {
         mutableStateOf(com.anindra.messages.data.ImportMode.MERGE)
@@ -1000,192 +999,115 @@ fun SettingsScreen(
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
-    pinMode?.let { mode ->
-        ExpressiveSettingsDialog(
-            onDismissRequest = {
+    fun dismissPinFlow() {
+        pinMode = null
+        pendingImportUri = null
+    }
+
+    fun submitPin(mode: PinDialogMode) {
+        val pin = pinInput.trim()
+        when {
+            mode == PinDialogMode.SET && pin.isEmpty() -> {
                 pinMode = null
-                pendingImportUri = null
-            },
-            title = {
-                Text(
-                    if (mode == PinDialogMode.SET) stringResource(R.string.settings_pin_dialog_set)
-                    else stringResource(R.string.settings_pin_dialog_enter)
-                )
-            },
-            text = {
-                Column {
-                    if (mode == PinDialogMode.SET) {
-                        DialogText(
-                            stringResource(R.string.settings_backup_pin_protection),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    backupFolderLauncher.launch(
-                                        if (backupFolder.isBlank()) null else Uri.parse(backupFolder)
-                                    )
-                                }
-                                .padding(vertical = 10.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.settings_backup_save_to),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    if (BackupLocation.isCustom(backupFolder)) BackupLocation.label(backupFolder)
-                                    else context.getString(R.string.settings_backup_location_default_option)
-                                )
-                            }
-                            Text(
-                                stringResource(R.string.settings_backup_change),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
+                showRawBackupWarning = true
+            }
+            pin.length < 4 -> pinError = context.getString(R.string.settings_pin_error_too_short)
+            mode == PinDialogMode.SET && pin != pinConfirm ->
+                pinError = context.getString(R.string.settings_pin_error_mismatch)
+            else -> {
+                if (mode == PinDialogMode.SET) {
+                    pinMode = null
+                    vm.backupDatabase(pin) { reportExport(it) }
+                } else {
+                    val uri = pendingImportUri
+                    if (uri != null) {
+                        pinMode = null
+                        pendingImportUri = null
+                        vm.importDatabase(uri, pin, pendingImportMode, showImportResult)
                     }
-                    OutlinedTextField(
-                        value = pinInput,
-                        onValueChange = { new ->
-                            if (new.length <= 16 && new.all { it.isDigit() }) pinInput = new
-                        },
-                        label = { Text(stringResource(R.string.settings_pin_enter)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
+                }
+            }
+        }
+    }
+
+    pinMode?.let { mode ->
+        if (mode == PinDialogMode.SET) {
+            BackupMessagesBottomSheet(
+                sheetState = backupSheetState,
+                backupFolder = backupFolder,
+                pin = pinInput,
+                pinConfirmation = pinConfirm,
+                pinError = pinError,
+                periodicBackup = periodicBackup,
+                periodicInterval = vm.settings.periodicBackupInterval,
+                onChooseFolder = {
+                    backupFolderLauncher.launch(
+                        if (backupFolder.isBlank()) null else Uri.parse(backupFolder)
                     )
-                    if (mode == PinDialogMode.SET) {
-                        Spacer(Modifier.height(8.dp))
+                },
+                onPinChange = { new ->
+                    if (new.length <= 16 && new.all { it.isDigit() }) pinInput = new
+                },
+                onPinConfirmationChange = { new ->
+                    if (new.length <= 16 && new.all { it.isDigit() }) pinConfirm = new
+                },
+                onPeriodicBackupChange = { enabled ->
+                    periodicBackup = enabled
+                    vm.settings.periodicBackupEnabled = enabled
+                    PeriodicBackupScheduler.apply(
+                        context,
+                        enabled,
+                        vm.settings.periodicBackupInterval
+                    )
+                },
+                onPeriodicIntervalChange = { value ->
+                    vm.settings.periodicBackupInterval = value
+                    PeriodicBackupScheduler.apply(context, true, value)
+                },
+                onDismissRequest = ::dismissPinFlow,
+                onSave = { submitPin(PinDialogMode.SET) }
+            )
+        } else {
+            ExpressiveSettingsDialog(
+                onDismissRequest = ::dismissPinFlow,
+                title = { Text(stringResource(R.string.settings_pin_dialog_enter)) },
+                text = {
+                    Column {
                         OutlinedTextField(
-                            value = pinConfirm,
+                            value = pinInput,
                             onValueChange = { new ->
-                                if (new.length <= 16 && new.all { it.isDigit() }) pinConfirm = new
+                                if (new.length <= 16 && new.all { it.isDigit() }) pinInput = new
                             },
-                            label = { Text(stringResource(R.string.settings_pin_repeat)) },
+                            label = { Text(stringResource(R.string.settings_pin_enter)) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.NumberPassword
+                            ),
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth()
                         )
-                    }
-                    if (pinError != null) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = pinError!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (mode == PinDialogMode.SET) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    val enabled = !periodicBackup
-                                    periodicBackup = enabled
-                                    vm.settings.periodicBackupEnabled = enabled
-                                    PeriodicBackupScheduler.apply(context, enabled, vm.settings.periodicBackupInterval)
-                                }
-                                .padding(vertical = 6.dp)
-                        ) {
+                        if (pinError != null) {
+                            Spacer(Modifier.height(8.dp))
                             Text(
-                                stringResource(R.string.settings_periodic_backup_title),
-                                modifier = Modifier.weight(1f)
-                            )
-                            Switch(
-                                checked = periodicBackup,
-                                onCheckedChange = { enabled ->
-                                    periodicBackup = enabled
-                                    vm.settings.periodicBackupEnabled = enabled
-                                    PeriodicBackupScheduler.apply(context, enabled, vm.settings.periodicBackupInterval)
-                                }
+                                text = pinError!!,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
-                        if (periodicBackup) {
-                            Text(
-                                stringResource(R.string.settings_periodic_backup_interval_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            listOf(
-                                PeriodicBackupScheduler.INTERVAL_DAILY to stringResource(R.string.settings_periodic_backup_daily),
-                                PeriodicBackupScheduler.INTERVAL_WEEKLY to stringResource(R.string.settings_periodic_backup_weekly)
-                            ).forEach { (value, label) ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            vm.settings.periodicBackupInterval = value
-                                            PeriodicBackupScheduler.apply(context, true, value)
-                                        }
-                                        .padding(vertical = 4.dp)
-                                ) {
-                                    RadioButton(
-                                        selected = vm.settings.periodicBackupInterval == value,
-                                        onClick = {
-                                            vm.settings.periodicBackupInterval = value
-                                            PeriodicBackupScheduler.apply(context, true, value)
-                                        }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(label)
-                                }
-                            }
-                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { submitPin(PinDialogMode.ENTER) }) {
+                        Text(stringResource(R.string.settings_import))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = ::dismissPinFlow) {
+                        Text(stringResource(R.string.common_cancel))
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val pin = pinInput.trim()
-                    when {
-                        mode == PinDialogMode.SET && pin.isEmpty() -> {
-                            pinMode = null
-                            showRawBackupWarning = true
-                        }
-                        pin.length < 4 -> pinError = context.getString(R.string.settings_pin_error_too_short)
-                        mode == PinDialogMode.SET && pin != pinConfirm ->
-                            pinError = context.getString(R.string.settings_pin_error_mismatch)
-                        else -> {
-                            if (mode == PinDialogMode.SET) {
-                                pinMode = null
-                                vm.backupDatabase(pin) { reportExport(it) }
-                            } else {
-                                val uri = pendingImportUri
-                                if (uri != null) {
-                                    pinMode = null
-                                    pendingImportUri = null
-                                    vm.importDatabase(uri, pin, pendingImportMode, showImportResult)
-                                }
-                            }
-                        }
-                    }
-                }) { Text(if (mode == PinDialogMode.SET) stringResource(R.string.settings_save) else stringResource(R.string.settings_import)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pinMode = null
-                    pendingImportUri = null
-                }) { Text(stringResource(R.string.common_cancel)) }
-            }
-        )
+            )
+        }
     }
 
     if (showRawBackupWarning) {
@@ -1610,7 +1532,7 @@ fun SettingsRow(
                     // switch row ~16dp taller than a title-only one and breaks the
                     // list's rhythm. The whole row is already the control, so the
                     // switch only has to render at its own 52x32 track size.
-                    Switch(
+                    ExpressiveSwitch(
                         checked = checked,
                         onCheckedChange = { onChecked(it) },
                         enabled = enabled,
